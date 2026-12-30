@@ -1,6 +1,6 @@
 // El prado: hierba alta que se dobla, se aplasta y se corta. La densidad baja con la distancia y las briznas se ensanchan, así nunca se ve ralo.
 import * as THREE from 'three';
-import { RUIDO2, CLIMA } from './glsl.js';
+import { RUIDO2, CLIMA, NIEVE } from './glsl.js';
 export const RADIO = 62, LADO = 136;
 
 // Mapa del suelo pisado: R cortado, G aplastado, BA hacia dónde
@@ -33,9 +33,10 @@ vec2 dobla(vec2 b,float az){
   vec2 dp=b-uPie.xz; float lp=length(dp); w+=dp/(lp+.05)*smoothstep(.62,.15,lp)*smoothstep(.8,.0,uPie.y)*1.0;
   w=mix(w,(h.ba*2.-1.)*1.45,gAplasta*.92); return w; }`.replace('texture2DLodEXT_', 'texture2D');
 // La luz del prado: base oscura, puntas claras, brillo que viaja con las rachas
+const BRASA = 'outgoingLight+=mix(vec3(1.5,.42,.05),vec3(.10,.55,1.5),vQ.b)*smoothstep(.05,.7,vQ.g)*(.35+.65*smoothstep(.75,.05,vH.x));\n';
 const LUZ = 'float lz=dot(reflectedLight.directDiffuse,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),.001); lz=smoothstep(.30,.5,lz)*(1.-.85*vNub); outgoingLight=diffuseColor.rgb*mix(vec3(.50,.60,.74),vec3(1.13,1.10,.98),lz);\n#include <opaque_fragment>';
 
-export const uniformes = (campo, huella) => ({ uT: { value: 0 }, uP: { value: campo.uP }, uD: { value: campo.uD }, uPie: { value: new THREE.Vector3() }, uHuella: huella.tex, uOjo: { value: new THREE.Vector3() }, uDens: { value: 1 }, uOc: { value: 0 } });
+export const uniformes = (campo, huella) => ({ uT: { value: 0 }, uP: { value: campo.uP }, uD: { value: campo.uD }, uPie: { value: new THREE.Vector3() }, uHuella: huella.tex, uQuema: { value: null }, uOjo: { value: new THREE.Vector3() }, uDens: { value: 1 }, uOc: { value: 0 } });
 
 export class Prado {
   constructor(u, { porM2 = 330 } = {}) {
@@ -57,23 +58,23 @@ export class Prado {
   }
   material() {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.u);
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 o; attribute float id; uniform float uDens; varying vec4 vH; varying float vNub,vR;${RUIDO2}${CLIMA}${DOBLA}`)
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 o; attribute float id; uniform float uDens; varying vec4 vH; varying float vNub,vR; uniform sampler2D uQuema; varying vec3 vQ;${RUIDO2}${CLIMA}${NIEVE}${DOBLA}`)
         .replace('#include <begin_vertex>', /* glsl */`
         vec2 b=o.xy+modelMatrix[3].xy*vec2(1.,0.)+vec2(0.,modelMatrix[3].z); float dis=distance(b,uOjo.xz), den=clamp(pow(11./max(dis,.1),1.42),.018,1.)*uDens, rk=id/den, vive=smoothstep(1.,.86,rk);
         float zona=n2(b*.13+3.), zona2=n2(b*.45), borde=length(b); float espiga=step(.962,o.w)*smoothstep(.40,.6,zona)*smoothstep(38.,20.,dis);
         float alto=(.46+.46*o.z)*(.70+.55*zona+.25*zona2)*(1.+.30*espiga)*vive*smoothstep(.25,1.7,distance(vec3(b.x,.5,b.y),uOjo)); alto*=1.-smoothstep(${(RADIO + 2).toFixed(1)},${(RADIO + 6).toFixed(1)},borde)*.75;
-        float ch=charca(b), junco=smoothstep(-1.8,.1,ch)*smoothstep(2.6,.5,ch)*step(.34,o.z), isla=smoothstep(.80,.88,n2(b*.42+7.))*smoothstep(2.,4.,ch)*smoothstep(13.,9.,ch)*step(.4,o.z); alto*=mix(1.-.55*smoothstep(-9.,-1.5,ch)+.95*junco*smoothstep(.45,.65,n2(b*.23+2.)),max(junco*1.5*smoothstep(.5,.7,n2(b*.23+2.)),isla*1.1),smoothstep(-.2,.6,ch)); float y=position.y, a=o.w*37.; vec2 w=dobla(b,o.w); w+=vec2(cos(o.z*40.),sin(o.z*40.))*.30; alto*=1.-gCorte*(.80+.12*o.z); w*=1.-.6*gCorte; float Lw=length(w); w*=min(Lw,1.45)/(Lw+1e-4); Lw=min(Lw,1.45);
+        float ch=charca(b), junco=smoothstep(-1.8,.1,ch)*smoothstep(2.6,.5,ch)*step(.34,o.z), isla=smoothstep(.80,.88,n2(b*.42+7.))*smoothstep(2.,4.,ch)*smoothstep(13.,9.,ch)*step(.4,o.z); alto*=mix(1.-.55*smoothstep(-9.,-1.5,ch)+.95*junco*smoothstep(.45,.65,n2(b*.23+2.)),max(junco*1.5*smoothstep(.5,.7,n2(b*.23+2.)),isla*1.1),smoothstep(-.2,.6,ch)); if(nevado()>.5){ float man=smoothstep(.60,.72,n2(b*.55+11.))*smoothstep(.45,.62,n2(b*.11+5.)); alto*=man*(.55+.5*o.w); if(man<.02){ gl_Position=vec4(2.,2.,2.,1.); return; } } float y=position.y, a=o.w*37.; vec2 w=dobla(b,o.w); w+=vec2(cos(o.z*40.),sin(o.z*40.))*.30; vQ=texture2D(uQuema,b/136.+.5).rgb; alto*=1.-gCorte*(.80+.12*o.z); w*=1.-.6*gCorte; float Lw=length(w); w*=min(Lw,1.45)/(Lw+1e-4); Lw=min(Lw,1.45);
         // la brizna es un arco: su longitud se conserva al doblarse
         float th=Lw*1.02, c=y*th, sx=th<.02?y*c*.5:(1.-cos(c))/th, sy=th<.02?y:sin(c)/th; vec2 dir=w/(Lw+1e-4);
         float an=(.020+.016*o.z)*(1.-pow(y,1.7)*.96)*mix(1.,y>.7?.95:.40,espiga); an*=1.+min(pow(max(dis-9.,0.)*.062,1.12),6.);
         vec2 cara=normalize(mix(vec2(cos(a),sin(a)),normalize(vec2(uOjo.z-b.y,b.x-uOjo.x)+1e-3),smoothstep(5.,18.,dis)*.8));
         vec3 transformed=vec3(b.x-modelMatrix[3].x,0.,b.y-modelMatrix[3].z); transformed.xz+=dir*sx*alto+cara*position.x*2.*an; transformed.y=sy*alto*mix(1.,.35,gAplasta*y);
         vR=racha(b); vNub=max(nublado(b),smoothstep(${(RADIO - 6).toFixed(1)},${(RADIO + 5).toFixed(1)},borde)); vH=vec4(mix(y,.55+.45*y,gAplasta*.5),zona,o.z,Lw+espiga*2.*step(.7,y));`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vH; varying float vNub,vR;').replace('#include <color_fragment>', /* glsl */`
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vH; varying float vNub,vR; varying vec3 vQ; uniform float uOc;').replace('#include <color_fragment>', /* glsl */`
         vec3 h0=mix(vec3(.030,.090,.045),vec3(.050,.115,.040),vH.y), h1=mix(vec3(.060,.205,.055),vec3(.110,.270,.055),vH.y), h2_=mix(vec3(.170,.400,.085),vec3(.300,.500,.110),vH.y*.6+vH.z*.4);
         float y=vH.x+(vH.z-.5)*.20; diffuseColor.rgb=mix(h0,h1,smoothstep(.05,.50,y)); diffuseColor.rgb=mix(diffuseColor.rgb,h2_,smoothstep(.45,1.05,y));
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.560,.700,.300),vR*smoothstep(.35,1.,vH.x)*.55*(1.-vNub)); if(vH.w>1.9) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.54,.24),.8);`)
-        .replace('#include <opaque_fragment>', LUZ); }; return m;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.560,.700,.300),vR*smoothstep(.35,1.,vH.x)*.55*(1.-vNub)); if(vH.w>1.9) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.54,.24),.8); if(uOc>1.5){ diffuseColor.rgb=mix(vec3(.50,.58,.76),mix(vec3(.30,.24,.20),vec3(.62,.52,.36),vH.y),smoothstep(.05,.40,y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.90,.94,.98),smoothstep(.72,.95,y)*step(.35,vH.z)); } diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.050,.034,.028),vec3(.018,.015,.016),y),smoothstep(.12,.55,vQ.r)*.94);`)
+        .replace('#include <opaque_fragment>', LUZ.replace('#include', BRASA + '#include')); }; return m;
   }
   // al liberar a la bestia, el prado florece a su alrededor
   florece(c) { const m = this.brote ??= this.crearFlores(5200, true); if (!m.parent) this.g.add(m); const o = m.geometry.attributes.o; for (let i = 0; i < o.count; i++) { const a = Math.random() * 6.28, r = 2.6 + Math.random() ** 0.8 * 30; o.setXYZW(i, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, Math.random(), Math.floor(Math.random() * 4) + Math.random() * 0.98); } o.needsUpdate = true; this.uB.value.set(c.x, c.z, 0); m.visible = true; }
@@ -85,7 +86,7 @@ export class Prado {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('c', new THREE.Float32BufferAttribute(C, 1)); g.setIndex(I); const o = new Float32Array(n * 4); let cx = 0, cz = 0, q = 0, tp = 0; for (let i = 0; i < n; i++) { if (q-- <= 0) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * RADIO; cx = Math.cos(a) * r; cz = Math.sin(a) * r; q = 8 + Math.random() * 46; tp = Math.floor(Math.random() * 4); } const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * (1.2 + q * 0.05); o.set([cx + Math.cos(a) * r, cz + Math.sin(a) * r, Math.random(), tp + Math.random() * 0.98], i * 4); }
     g.setAttribute('o', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = n; const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); const uB = brota ? (this.uB = { value: new THREE.Vector3() }) : { value: new THREE.Vector3(0, 0, 999) }; m.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.u, { uB });
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 o; attribute float c; uniform vec3 uB; varying vec3 vF; varying float vNub;${RUIDO2}${CLIMA}${DOBLA}`).replace('#include <begin_vertex>', /* glsl */`
-        vec2 b=o.xy; float flo=step(-.6,charca(b)); if(flo>.5&&${brota ? '(charca(b)<.8||o.z>.45)' : 'true'}){ gl_Position=vec4(2.,2.,2.,1.); return; } float br=smoothstep(uB.z,uB.z-3.,distance(b,uB.xy)+o.z*3.), alto=(.62+.40*o.z)*(.72+.5*n2(b*.13+3.))*br*(1.-flo*.80), dis=distance(b,uOjo.xz); vec2 w=dobla(b,o.z)*.8; alto*=1.-gCorte*.9; float Lw=min(length(w),1.3); w=normalize(w+1e-4)*Lw; float y=position.y, ta=(.034+.020*o.z)*(1.+smoothstep(8.,60.,dis)*1.8)*step(gCorte,.5)*br*${brota ? '1.75*(1.+flo*1.3)' : '1.'};
+        vec2 b=o.xy; ${brota ? '' : 'if(uOc>1.5){ gl_Position=vec4(2.,2.,2.,1.); return; }'} float flo=step(-.6,charca(b)); if(flo>.5&&${brota ? '(charca(b)<.8||o.z>.45)' : 'true'}){ gl_Position=vec4(2.,2.,2.,1.); return; } float br=smoothstep(uB.z,uB.z-3.,distance(b,uB.xy)+o.z*3.), alto=(.62+.40*o.z)*(.72+.5*n2(b*.13+3.))*br*(1.-flo*.80), dis=distance(b,uOjo.xz); vec2 w=dobla(b,o.z)*.8; alto*=1.-gCorte*.9; float Lw=min(length(w),1.3); w=normalize(w+1e-4)*Lw; float y=position.y, ta=(.034+.020*o.z)*(1.+smoothstep(8.,60.,dis)*1.8)*step(gCorte,.5)*br*${brota ? '1.75*(1.+flo*1.3)' : '1.'};
         vec3 transformed=vec3(b.x,0.,b.y)+vec3(w.x*y*y*alto*.62,alto*y*(1.-.24*Lw*Lw),w.y*y*y*alto*.62); vec3 pt=vec3(position.x,(position.y-1.)*3.,position.z)*ta; if(c>=0.){ pt.xz=mat2(cos(o.z*9.),-sin(o.z*9.),sin(o.z*9.),cos(o.z*9.))*pt.xz; pt.y+=dot(pt.xz,w)*-.5; pt.yz+=vec2(length(pt.xz)*.0,0.); transformed+=pt; } else transformed.x+=position.x*.09;
         float tp=floor(o.w); vec3 co=tp<1.?vec3(.95,.95,.90):tp<2.?vec3(.93,.80,.24):tp<3.?vec3(.52,.42,.80):vec3(.93,.93,.96); vF=c<0.?vec3(.13,.30,.07):c<.25?(tp<2.&&tp>=1.?vec3(.72,.42,.10):vec3(.95,.74,.18)):co*mix(.80,1.,c)*(.86+.22*fract(o.w*7.)); vNub=nublado(b);`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vF; varying float vNub;').replace('#include <color_fragment>', 'diffuseColor.rgb=vF;').replace('#include <opaque_fragment>', LUZ); };

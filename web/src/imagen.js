@@ -5,9 +5,9 @@ const NIVEL = { alta: { px: 1.5, ms: 4, som: 2048, dens: 1 }, media: { px: 1, ms
 export class Imagen {
   constructor() {
     const r = this.r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); r.setPixelRatio(1); r.shadowMap.enabled = true; r.autoClear = false; r.info.autoReset = false; document.body.prepend(r.domElement); this.escena = new THREE.Scene(); this.def = new THREE.Scene(); this.escala = 1; { const g = r.getContext(), d = g.getExtension('WEBGL_debug_renderer_info'), n = d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : ''; this.nivel = /RTX|GTX|Radeon(\(TM\))? (RX|Pro)|Arc\(TM\) [AB]|Apple M/i.test(n) ? 'alta' : 'media'; } /* las gráficas integradas empiezan en media */ this.media = 14; this.cuenta = 0;
-    this.RD = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); this.u = { a: { value: null }, d: { value: this.RD.texture }, px: { value: new THREE.Vector2() }, T: { value: 0 }, tinta: { value: 0 }, foco: { value: new THREE.Vector2(0.62, 0.45) }, empuja: { value: 0 }, golpe: { value: 0 }, dolor: { value: 0 }, vida: { value: 1 }, velo: { value: 1 }, papel: { value: 0 }, asp: { value: 1.7 }, lento: { value: 0 }, ocaso: { value: 0 }, barre: { value: 0 }, noche: { value: 0 }, luna: { value: 0 } };
+    this.RD = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); this.u = { a: { value: null }, d: { value: this.RD.texture }, px: { value: new THREE.Vector2() }, T: { value: 0 }, tinta: { value: 0 }, foco: { value: new THREE.Vector2(0.62, 0.45) }, empuja: { value: 0 }, golpe: { value: 0 }, dolor: { value: 0 }, vida: { value: 1 }, velo: { value: 1 }, papel: { value: 0 }, asp: { value: 1.7 }, lento: { value: 0 }, ocaso: { value: 0 }, barre: { value: 0 }, noche: { value: 0 }, luna: { value: 0 }, lz: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 1, 0)) }, laz: { value: 0 }, sombra: { value: 0 } };
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: /* glsl */`${RUIDO2}
-      varying vec2 u; uniform sampler2D a,d; uniform vec2 px,foco; uniform float T,tinta,empuja,golpe,dolor,vida,velo,papel,asp,lento,ocaso,barre,noche,luna;
+      varying vec2 u; uniform sampler2D a,d; uniform vec2 px,foco; uniform float T,tinta,empuja,golpe,dolor,vida,velo,papel,asp,lento,ocaso,barre,noche,luna,laz,sombra; uniform vec4 lz[4];
       vec3 toma(vec2 p){ return min(texture2D(a,p).rgb,vec3(1.6)); } float lu(vec3 c){ return sqrt(dot(c,vec3(.25,.63,.12))); }
       vec3 hoja(vec2 q){ float f=fb(q*vec2(90.,130.))*.5+fb(q*vec2(8.,420.))*.25+fb(q*vec2(380.,11.))*.25; return vec3(.900,.835,.700)*(.92+.15*f)*(1.-.16*smoothstep(.35,.95,length(q-.5))); }
       // brochazos que cruzan la pantalla: de 0 a 1 la tapan, de 1 a 2 la descubren
@@ -16,9 +16,13 @@ export class Imagen {
         vec2 o=clamp(texture2D(d,u).rg,-1.8,1.8)*.0085, c=u-.5; o-=c*dot(c,c)*empuja*.18; vec2 p=u+o; vec3 k=toma(p);
         // desenfoque radial con los impulsos
         if(empuja>.12){ vec3 s=k; for(int i=1;i<6;i++) s+=toma(p-c*float(i)*.010*empuja); k=mix(k,s/6.,smoothstep(.10,.55,length(c))); }
+        // resplandor del fuego: baña lo que tiene cerca, en dos escalones de pincel
+        { float G=0.; for(int i=0;i<4;i++){ if(lz[i].w<.01) continue; vec2 e=(u-lz[i].xy)*vec2(asp,1.12); float l=length(e)/max(lz[i].z,.02), j=(n2(u*vec2(26.,17.)+T*.4)-.5)*.12; G+=(smoothstep(1.,.90,l+j)*.20+smoothstep(.60,.50,l+j)*.28+exp(-l*l*3.2)*.35)*lz[i].w; } if(G>.004){ G=(1.-exp(-G*1.1))*mix(ocaso>1.5?.62:ocaso>.5?.7:.42,.95,sombra); float br=dot(k,vec3(.3,.6,.1)); k+=(k*1.1+.010)*mix(vec3(1.25,.50,.11),vec3(.16,.50,1.35),laz)*G*smoothstep(1.1,.35,br); } }
         // color: contraste suave y verdes vivos
         float l=dot(k,vec3(.25,.63,.12)); k=mix(vec3(l),k,1.10-.55*lento*.4); k=k*(1.+.14*(k-.35)); k*=mix(vec3(.93,.98,1.06),vec3(1.05,1.01,.94),smoothstep(.05,.6,l)); k*=1.-.26*smoothstep(.35,.95,length(c*vec2(1.05,1.)));
-        if(ocaso>.5){ float g=dot(k,vec3(.25,.60,.15)); float vd=clamp((k.g-max(k.r,k.b))*2.6,0.,1.); k=mix(k,vec3(g*1.12,g*.96,g*.52),vd*.62); k*=mix(vec3(.80,.72,1.10),vec3(1.20,.93,.74),smoothstep(.02,.42,g)); k+=vec3(.016,.006,.020); }
+        if(ocaso>.5&&ocaso<1.5){ float g=dot(k,vec3(.25,.60,.15)); float vd=clamp((k.g-max(k.r,k.b))*2.6,0.,1.); k=mix(k,vec3(g*1.12,g*.96,g*.52),vd*.62); k*=mix(vec3(.80,.72,1.10),vec3(1.20,.93,.74),smoothstep(.02,.42,g)); k+=vec3(.016,.006,.020); }
+        // noche de nieve: azul de luna, y lo que arde o brilla conserva su calor
+        if(ocaso>1.5){ float cz=smoothstep(.55,1.1,k.b)*smoothstep(.10,.35,k.b-k.r); float g=dot(k,vec3(.25,.60,.15)), ca=smoothstep(.10,.34,k.r-k.b)*smoothstep(.22,.55,k.r); vec3 f=mix(vec3(g),k,.80)*mix(vec3(.150,.230,.480),vec3(.60,.74,1.0),smoothstep(.12,.92,g)); f=mix(f,k*vec3(.86,.95,1.08),smoothstep(.86,1.25,g)); f+=vec3(.003,.007,.022); k=mix(f,k*vec3(1.08,1.,.92),max(ca,cz*laz)); }
         vec2 q=vec2(u.x*asp,u.y); float tin=tinta; 
         if(tin>.001||golpe>.01){
           // aguada: manchas por capas, contorno y pincel seco
@@ -31,7 +35,8 @@ export class Imagen {
         }
         // daño: tinta roja que entra por los bordes; con poca vida, el color se va
         float bo=smoothstep(.20,.62,length(c*vec2(.92,1.05))+(fb(q*5.+T*.05)-.5)*.34); k=mix(k,mix(vec3(.20,.008,.010),k*vec3(1.,.35,.32),.35),bo*dolor*.9); float ba=smoothstep(.34,.0,vida); k=mix(k,vec3(dot(k,vec3(.3,.6,.1)))*vec3(1.02,.98,.95),ba*.55); k=mix(k,k*vec3(.35,.30,.33),ba*bo*(.75+.15*sin(T*4.)));
-        if(luna>.001){ float g=dot(k,vec3(.3,.6,.1)); vec3 z=mix(vec3(g),k,.55)*vec3(.34,.50,.90)*mix(.62,1.25,smoothstep(.35,.95,g)); k=mix(k,z,luna*.92); }
+        if(luna>.001){ float g=dot(k,vec3(.3,.6,.1)); vec3 z=mix(vec3(g),k,.55)*vec3(.34,.50,.90)*mix(.62,1.25,smoothstep(.35,.95,g)); k=mix(k,z,luna*.92*(1.-smoothstep(.18,.42,k.r-k.b)*smoothstep(.45,.8,k.r))); }
+        if(sombra>.001){ float g=dot(k,vec3(.3,.6,.1)), ca=max(smoothstep(.16,.45,k.r-k.b)*smoothstep(.45,.9,k.r),laz*smoothstep(.5,1.,k.b)*smoothstep(.1,.4,k.b-k.r)); vec3 z=mix(vec3(g),k,.6)*vec3(.44,.26,.30)*mix(.55,1.1,smoothstep(.2,.9,g)); k=mix(k,mix(z,k*1.05,ca),sombra*.9); }
         k=mix(k,hoja(u),papel); if(barre>.0001&&barre<1.9999) k=mix(k,vec3(.013,.011,.012)*(1.+1.6*n2(u*vec2(26.,420.))),cubre(u)); k=mix(k,vec3(.012,.011,.013),velo); gl_FragColor=vec4(k,1.);\n#include <colorspace_fragment>\n}` })); m.frustumCulled = false; this.ef = new THREE.Scene(); this.ef.add(m); this.cf = new THREE.OrthographicCamera(); this.calidad(this.nivel);
   }
   calidad(n, dens) { this.auto = n === 'auto'; if (this.auto) n = this.nivel; this.nivel = n; const N = NIVEL[n]; this.RT?.dispose(); this.RT = new THREE.WebGLRenderTarget(4, 4, { samples: N.ms, type: THREE.HalfFloatType }); this.u.a.value = this.RT.texture; if (dens) dens.value = N.dens; this.alCambiar?.(N); this.medida(); }

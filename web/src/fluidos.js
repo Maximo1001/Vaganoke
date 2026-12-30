@@ -12,7 +12,7 @@ const DOBLA = 'gl_FragColor=vec4(n.xy*k,0.,1.);';
 const defMat = (vs, fs, u) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: u, vertexShader: vs, fragmentShader: fs });
 
 // ---------- chorros: un tubo vivo a lo largo de cualquier curva ----------
-class Chorro {
+export class Chorro {
   constructor(g, d, nu = 44, nv = 11) {
     this.nu = nu; this.nv = nv; const n = (nu + 1) * (nv + 1), geo = this.geo = new THREE.BufferGeometry(), idx = []; this.p = new Float32Array(n * 3); this.n = new Float32Array(n * 3); const uv = new Float32Array(n * 2); for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { uv.set([i / nu, j / nv], (i * (nv + 1) + j) * 2); if (i < nu && j < nv) { const a = i * (nv + 1) + j; idx.push(a, a + 1, a + nv + 1, a + 1, a + nv + 2, a + nv + 1); } }
     geo.setIndex(idx); for (const [k, x, s] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', uv, 2]]) geo.setAttribute(k, new THREE.BufferAttribute(x, s).setUsage(k === 'uv' ? THREE.StaticDrawUsage : THREE.DynamicDrawUsage));

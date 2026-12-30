@@ -73,6 +73,15 @@ def aliento_agua():
     for i in range(6):
         x=6+i*36.7; h.trazo([(x,15),(x+9,9),(x+17,4.6),(x+24,4.4),(x+27.5,8.2),(x+24.4,10.6),(x+22,8.8)],[.8,2.4,3.4,3,2,1.4,.8],'#f3fbf8',0,liso=True); h.trazo([(x-1,14),(x+8.5,7.6),(x+17,2.7),(x+25,2.4),(x+29.6,7.6),(x+26,12.4)],[.6,1.3,1.6,1.5,1.2,.5],liso=True); h.trazo([(x+4,16.4),(x+14,13.6),(x+26,15.8),(x+36,16)],[.3,1.3,1.2,.3],W3,0,liso=True)
     h.trazo([(3,18.4),(110,19),(217,18.4)],[.6,1.5,.6],liso=True); guarda(h,'aliento_agua')
+@pz
+def aliento_fuego(n='aliento_fuego',A='#ef7f26',C='#b02a17',D='#ffd666',E='#fff3c9'):
+    h=hoja(220,20,3); h.trazo([(3,15.4),(60,16),(130,15),(216,15.8)],[1.2,4.6,4.2,1],T,.15); r=rng(9)
+    for i in range(33):
+        x=6+i*6.4+r.uniform(-1.4,1.4); l=r.uniform(7,14.5)*(1-.25*abs(i-14)/18); w=r.uniform(4.4,6.4); g=r.uniform(1.4,4.2); P=[(x-w*.5,16),(x-w*.46,16-l*.36),(x-w*.1+g*.3,16-l*.62),(x+g,16-l),(x+w*.26+g*.4,16-l*.55),(x+w*.5,16-l*.26),(x+w*.46,16)]
+        h.relleno(P,A,suave=True); h.trazo(P,[.8,1.5,1.0,.7,1.2,1.3,.8],T,0,liso=True); h.relleno([(x-w*.26,16),(x-w*.18,16-l*.30),(x+g*.34,16-l*.62),(x+w*.24,16-l*.24),(x+w*.26,16)],D,suave=True)
+    h.trazo([(4,16),(70,16.6),(150,15.8),(215,16.2)],[.6,2.6,2.4,.5],C,0,liso=True); h.trazo([(8,15.2),(90,15.6),(206,15.2)],[.3,1.1,.3],E,0,liso=True); guarda(h,n)
+@pz
+def aliento_azul(): aliento_fuego('aliento_azul','#2f8df0','#173a9c','#9fe2ff','#f2fdff')
 # ---- abanico: cinco láminas y el clavillo. El vértice está en (0,0), la lámina mira hacia arriba ----
 @pz
 def lamina():
@@ -94,7 +103,7 @@ def lamina():
 # ---- retratos ----
 @pz
 def retratos():
-    k=2.6; h=hoja(300,100,k)
+    k=2.6; h=hoja(400,100,k)
     def en(x,g): z=Hoja(int(100*k),int(100*k),k); g(z); i=int(x*k); s=z.a; h.rgb[:,i:i+z.w]=z.rgb; h.a[:,i:i+z.w]=s
     def heroe(z):
         z.disco(50,50,47,'#d9c9a4'); z.mancha(arc(50,50,45,0,360,14),'#9db7a0',.8,irr=.6); z.disco(66,30,13,R,.9)
@@ -125,8 +134,23 @@ def retratos():
         z.disco(58.5,33.5,4.2,T); z.disco(58.5,33.5,3,'#ff5a30'); z.disco(58,33,1.1,'#ffe9b8'); 
         for p in ([(68,24),(82,16),(94,20)],[(71,28),(86,26),(97,33)],[(70,33),(82,37),(90,46)]): z.trazo(p,[4,3.4,.4],T,.3)
         for a in (.30,.52,.74): c=curva(N,100)[int(a*99)]; z.trazo([(c[0]-11,c[1]+3),(c[0],c[1]-1),(c[0]+11,c[1]-3)],[1.4,3.4,1.4],'#7a1512',.1); [z.trazo([(c[0]+x,c[1]-x*.25),(c[0]+x+s*1.5,c[1]-6-x*.25)],[2.2,.3],'#7a1512',0,liso=True) for x,s in((-7,-1),(1,1),(8,-1))]
-    en(0,heroe); en(100,buey); en(200,grulla); m=np.zeros_like(h.a); yy,xx=np.mgrid[0:h.h,0:h.w]
-    for c in (50,150,250): m=np.maximum(m,np.clip(47.5*k-np.hypot(xx-c*k,yy-50*k),0,1))
+    def armino(z):
+        z.disco(50,50,47,'#c3cbd6'); z.mancha(arc(50,50,45,0,360,14),'#6f86ad',.85,irr=.6); z.disco(70,27,14,'#f3ecd6'); r=rng(15)
+        for m in (-1,1): # hoces cruzadas detrás
+            q=lambda L:[(50+m*x,y) for x,y in L]; z.trazo(q([(-6,96),(22,82),(40,54),(38,24),(20,6)]),[7,11,12,9,.8],T,.1); z.trazo(q([(-6,95),(22,81),(39.5,54),(37.5,25),(21,8)]),[4,7.4,8,5.6,.4],'#7d8797',0,liso=True); z.trazo(q([(16,83),(35,54),(33.5,27),(21,10)]),[1,2.6,2.2,.3],'#eef3f5',0,liso=True); z.trazo(q([(20,78),(38,50),(37,28)]),[.5,1.6,.5],'#d2401f',0,liso=True)
+        for x,y,a,l in ((24,38,-132,19),(76,38,-48,19),(35,27,-112,20),(65,27,-68,20),(50,24,-90,21)): cristal(z,x,y,l,9,a,'#3a466f')
+        P=[(22,42),(30,27),(42,20),(50,19),(58,20),(70,27),(78,42),(76,60),(66,76),(58,88),(50,91),(42,88),(34,76),(24,60)]; z.relleno(P,'#5b3626',suave=True); z.mancha(P,'#241319',.75,irr=.6)
+        z.relleno([(24,58),(34,58),(44,70),(50,72),(56,70),(66,58),(76,58),(70,74),(58,89),(50,92),(42,89),(30,74)],'#cfa574',suave=True)
+        for i in range(46): x=r.uniform(-1,1); y=r.uniform(22,42); X=50+x*24; z.trazo([(X,y),(X+x*3,y+6),(X+x*6+r.uniform(-1,1),y+12)],[.7,1.9,.3],r.choice([T,'#7a4a33','#3a2028','#8d5a3e']),0,liso=True)
+        for i in range(26): m=r.choice([-1,1]); X=50+m*r.uniform(14,25); y=r.uniform(58,76); z.trazo([(X,y),(X+m*3,y+5),(X+m*4,y+10)],[.6,1.7,.3],r.choice(['#a87a4e','#e2c092','#8d6540']),0,liso=True)
+        for m in (-1,1):
+            q=lambda L:[(50+m*x,y) for x,y in L]; z.relleno(q([(17,30),(20,20),(28,19),(31,27),(26,35)]),'#2c1a1c',suave=True); z.relleno(q([(20,29),(22,23),(27,23),(28,28),(24,32)]),'#8a4a44',suave=True); z.trazo(q([(16,31),(20,20),(28,19),(31,27),(26,36)]),[1.4,2.2,1.4],liso=True)
+            z.relleno(q([(7,51),(14,45),(24,42),(23,53),(14,57)]),T); z.relleno(q([(9.5,51.5),(15,48.5),(21.5,47),(20,52.6),(14,55)]),'#ff8a1f'); z.disco(50+m*15.4,51,1.9,T); z.trazo(q([(5,50),(13,43.5),(26,39)]),[1.6,4.2,1.2],T,0,liso=True); z.trazo(q([(16,57),(18,63),(17,68)]),[2.2,1.8,.4],'#e2391f',0,liso=True)
+            for j in range(3): z.trazo(q([(11,72+j*2.4),(26,68+j*5),(40,68+j*8)]),[1.1,.8,.2],T,0,liso=True)
+            z.relleno(q([(4.5,80),(9.5,80),(7.4,91)]),'#fbf4e2'); z.trazo(q([(4.5,80),(7.4,91),(9.5,80)]),1.1,liso=True)
+        z.relleno([(38,66),(50,60),(62,66),(60,77),(50,81),(40,77)],'#7a4a33',suave=True); z.relleno([(44,65),(50,63),(56,65),(53,70),(50,71.5),(47,70)],'#2a1416',suave=True); z.trazo([(50,71),(50,77)],1.5,liso=True); z.trazo([(39,77),(45,80),(50,77),(55,80),(61,77)],[1,2.2,1.6,2.2,1],liso=True); z.trazo(P+[P[0]],[1.6,2.6,1.6,2.2],liso=True)
+    en(0,heroe); en(100,buey); en(200,grulla); en(300,armino); m=np.zeros_like(h.a); yy,xx=np.mgrid[0:h.h,0:h.w]
+    for c in (50,150,250,350): m=np.maximum(m,np.clip(47.5*k-np.hypot(xx-c*k,yy-50*k),0,1))
     h.a*=m; guarda(h,'retratos',90)
 @pz
 def iconos():
