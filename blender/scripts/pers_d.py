@@ -4,6 +4,7 @@ FIN={"index":[(.418,-.135,.850),(.420,-.153,.828),(.419,-.163,.805),(.419,-.170,
 BODY=[]; CLOTH=[]
 JUEGO=vk.ROOT+r"\blender\protagonista_juego.blend"
 def ctx():
+    if bpy.app.background or not bpy.context.window_manager.windows: return {}
     w=bpy.context.window_manager.windows[0]; ar=next(a for a in w.screen.areas if a.type=="VIEW_3D"); return dict(window=w,area=ar,region=next(r for r in ar.regions if r.type=="WINDOW"))
 def solo(o,*extra):
     for x in bpy.context.view_layer.objects: x.select_set(False)

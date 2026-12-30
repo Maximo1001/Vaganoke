@@ -1,7 +1,7 @@
 
 import bpy, math, os
 from mathutils import Vector
-ROOT = r"E:\Proyectos\Juego Vaganoke"
+ROOT = os.environ.get("VAGANOKE", r"E:\Proyectos\Juego Vaganoke")
 def col(name):
     c = bpy.data.collections.get(name)
     if not c:

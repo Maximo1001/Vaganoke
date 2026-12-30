@@ -3,3 +3,4 @@ dist
 __pycache__
 *.blend1
 _job.json
+export

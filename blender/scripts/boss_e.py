@@ -159,7 +159,27 @@ def liberado(t,T):
     p=base(); tr=K(t,[(0,0),(.4,1),(2.0,1),(2.6,0),(T,0)]); v=tr*math.sin(t*47); a=K(t,[(0,0),(2.5,0),(3.5,1),(T,1)]); b_=K(t,[(0,0),(2.85,0),(4.2,1),(T,1)]); echado(p,a,b_,t,T); up=K(t,[(0,0),(.5,1),(1.8,1.1),(2.6,0),(T,0)]); l=p["loc"]["cuerpo"]; p["loc"]["cuerpo"]=(l[0]+.012*v,l[1]+.12*up,l[2]+.08*up); P_(p,"pecho",-4*up,0,.5*v); P_(p,"cuello",-16*up+.6*v+K(t,[(0,0),(2.4,-4),(3.1,-32),(3.6,-32),(4.4,-18),(T,-16)]),K(t,[(0,0),(4.4,0),(T,12)])); P_(p,"cabeza",-14*up+.8*v+K(t,[(0,0),(3.5,0),(T,5)]),0,1.0*v); P_(p,"mandibula",22*up+v); P_(p,"santuario",2.5*v,0,3*v); cola(p,t,1.2,1+tr); orejas(p,-16*tr+10*K(t,[(0,0),(4,0),(T,1)]),8*K(t,[(0,0),(4,0),(T,1)])); return p
 def tumbado(t,T):
     p=base(); echado(p,1,1,t,T); r=S_(t,T,2); l=p["loc"]["cuerpo"]; p["loc"]["cuerpo"]=(0,0,l[2]+.02*r); P_(p,"pecho",-1.0*r); P_(p,"cuello",-16+1.6*S_(t,T,2,-.12),12+3*S_(t,T)); P_(p,"cabeza",5+1.5*S_(t,T,2,-.2),3*S_(t,T,1,.1)); P_(p,"mandibula",1.5+1.5*S_(t,T,4)); P_(p,"santuario",.4*r); cola(p,t,T,1.2,1); orejas(p,10+8*max(0,S_(t,T,3)),8); return p
-CLIPS=[(reposo,4.0),(andar,1.9),(aviso_embestida,1.7),(embestida,.62),(aturdido,2.4),(cornada,1.5),(pisoton,1.9),(coz,1.45),(bramido,2.7),(golpe,.55),(liberado,5.6),(tumbado,5.0)]
+def dormido(t,T):
+    p=base(); echado(p,1,1,t,T); r=S_(t,T,1); l=p["loc"]["cuerpo"]; p["loc"]["cuerpo"]=(0,0,l[2]+.035*r); P_(p,"pecho",-1.8*r); P_(p,"cuello",-4.5+1.2*S_(t,T,1,-.12),16); P_(p,"cabeza",-8+1.0*S_(t,T,1,-.2),14,7); P_(p,"mandibula",1+1.5*max(r,0)); P_(p,"santuario",.7*r); cola(p,t,T,.35,1); orejas(p,4*max(0,S_(t,T,1,.4))**6,14); return p
+def despertar(t,T):
+    p=base(); b_=1-K(t,[(0,0),(1.0,0),(1.75,1),(T,1)]); a=1-K(t,[(0,0),(1.45,0),(2.25,1),(T,1)]); echado(p,a,b_,t,T); h=K(t,[(0,0),(.35,1),(1.2,.9),(2.3,0),(T,0)]); q=1-K(t,[(0,0),(.5,1),(T,1)]); sac=K(t,[(0,0),(2.35,0),(2.55,1),(3.1,1),(T,0)])*math.sin(t*26)
+    P_(p,"cuello",-4.5*q-14*h-34*max(a-b_,0)+3*(1-q)*(1-h)+K(t,[(0,0),(2.2,0),(2.5,9),(3.2,4),(T,0)]),16*q+5*sac); P_(p,"cabeza",-8*q+10*h+2*(1-q),14*q+4*sac,7*q+13*sac); P_(p,"mandibula",1+10*K(t,[(0,0),(.4,1),(1.4,.4),(2.6,1.3),(T,.2)])); P_(p,"pecho",0,3*sac,3*sac); P_(p,"santuario",3*h,0,-9*sac); cola(p,t,1.2,1.6); orejas(p,-14*(1-q),-6*(1-q)+14*q); return p
+def trote(t,T):
+    p=base(); u=t/T
+    for k,f in(("tL",0),("dR",.04),("tR",.5),("dL",.54)): y,z,g=paso(u+f,1.95,.46,.48); p["loc"]["ik_"+k]=(0,-y,z); P_(p,"ik_"+k,54*g)
+    p["loc"]["cuerpo"]=(.04*S_(t,T,1,.12),0,.085*S_(t,T,2,.32)-.13); P_(p,"cuerpo",1.4*S_(t,T,2)+1,1.5*S_(t,T,1,.1),1.6*S_(t,T,1,.15)); P_(p,"pelvis",0,3*S_(t,T,1,.05),2*S_(t,T,1)); P_(p,"pecho",0,-3*S_(t,T,1,.05),-1.5*S_(t,T,1)); P_(p,"cuello",9+3*S_(t,T,2,.15),2*S_(t,T)); P_(p,"cabeza",7+3*S_(t,T,2,.05),0,2*S_(t,T,1,.3)); P_(p,"mandibula",5); P_(p,"santuario",3*S_(t,T,2,-.1),0,3.5*S_(t,T,1,-.05)); cola(p,t,T,1.6); orejas(p,-12,-8); return p
+def frenazo(t,T):
+    p=base(); a=K(t,[(0,1),(.25,1.2),(.75,.7),(T,0)]); p["loc"]["cuerpo"]=(0,.45*a,-.36*a); gira(p,-7*a,(0,1.7,.4)); P_(p,"cuello",-6*a+8*S_(t,T)*a); P_(p,"cabeza",-4*a,0,8*S_(t,.5)*a*.6); P_(p,"mandibula",12*a); P_(p,"santuario",10*a*math.cos(t*9)*K(t,[(0,1),(T,.1)]))
+    for k,s_ in(("dL",1),("dR",-1)): p["loc"]["ik_"+k]=(.10*s_*a,-.62*a,.02); P_(p,"ik_"+k,-14*a)
+    for k,s_ in(("tL",1),("tR",-1)): p["loc"]["ik_"+k]=(.14*s_*a,-.40*a,.0)
+    cola(p,t,.6,2); orejas(p,-10,-6); return p
+def derribado(t,T):
+    p=base(); a=K(t,[(0,0),(.42,1.08),(.60,.97),(T,1)]); g=K(t,[(0,0),(.12,1),(.5,.3),(T,0)]); echado(p,a,0,t,T); l=p["loc"]["cuerpo"]; p["loc"]["cuerpo"]=(.18*g,l[1]+.1*g,l[2]); P_(p,"cuello",-22*g-33*a,-14*g); P_(p,"cabeza",-16*g-6*a,-10*g,16*g); P_(p,"mandibula",24*g+12*a); P_(p,"santuario",-10*g+K(t,[(0,0),(.42,0),(.52,9),(.72,-4),(T,0)]),0,8*g); cola(p,t,T,2); orejas(p,-18*g-8,12*a); return p
+def rendido(t,T):
+    p=base(); r=S_(t,T,2); echado(p,1,0,t,T); l=p["loc"]["cuerpo"]; p["loc"]["cuerpo"]=(.05*S_(t,T),l[1],l[2]+.035*r); P_(p,"pecho",-1.6*r); P_(p,"cuello",-33+3*S_(t,T,2,-.1),7*S_(t,T,1,.05)); P_(p,"cabeza",-6+3*S_(t,T,2,-.2),3*S_(t,T),7*S_(t,T,1,.2)); P_(p,"mandibula",12+5*r); P_(p,"santuario",1.2*r,0,3*S_(t,T,1,-.05)); cola(p,t,T,.6); orejas(p,-8,12); return p
+def alzarse(t,T):
+    p=base(); a=1-K(t,[(0,0),(.15,0),(.75,1),(T,1)]); s_=K(t,[(0,0),(.6,0),(.75,1),(T,0)])*math.sin(t*27); echado(p,a,0,t,T); P_(p,"cuello",-33*a+10*(1-a)*K(t,[(0,1),(T,.2)]),5*s_); P_(p,"cabeza",-4*a,0,14*s_); P_(p,"mandibula",12); P_(p,"santuario",6*a*(1-a)*4,0,-8*s_); cola(p,t,T,2); orejas(p,-12,0); return p
+CLIPS=[(reposo,4.0),(andar,1.9),(aviso_embestida,1.7),(embestida,.62),(aturdido,2.4),(cornada,1.5),(pisoton,1.9),(coz,1.45),(bramido,2.7),(golpe,.55),(liberado,5.6),(tumbado,5.0),(dormido,6.0),(despertar,3.6),(trote,.96),(frenazo,1.15),(derribado,.9),(rendido,2.6),(alzarse,1.15)]
 def pon(sk,p):
     for n in CTRL:
         pb=sk.pose.bones[n]; B=sk.data.bones[n].matrix_local.to_3x3(); Bi=B.inverted(); pi,ya,ro=p["rot"].get(n,(0,0,0)); M=(Matrix.Rotation(R(ya),3,"Z")@Matrix.Rotation(R(pi),3,"X")@Matrix.Rotation(R(ro),3,"Y")); pb.rotation_mode="QUATERNION"; q=(Bi@M@B).to_quaternion()
@@ -192,7 +212,9 @@ def suelo():
     pon(sk,base()); sk.animation_data.action=ac; return o
 GR={"pelo":["PELO_CUERPO","CRIN","FLEQUILLO","BARBA","MEJILLAS","PELO_COLA"],"pelofino":["PELO_HEBRAS","PELO_FINO","PELO_CARA","PELO_PATAS","PELO_CASCOS","PELO_OREJAS","BIGOTES"],"cuerpo":["BUEY","CUERNOS","OREJAS","PARPADOS","PEZUNAS","ARGOLLA","SOGA_NARIZ","COLA","CUERDAS_CUERNO","CAMPANAS_CUERNO","TIRAS_CUERNO","OJOS"],"santuario":["MADERA","TEJADO","TABLERO","HUECO","PIEDRA","SOGAS_SANT","CAMPANAS_SANT","TIRAS_SANT","ML0","ML1","ML2","SOGAS_CUERPO","FLECOS","TIRAS_CUERPO","CAMPANAS_CUERPO","TABLILLAS"],"manta":["MANTA"],"verde":["MUSGO","HIERBA","HOJAS","TALLOS","ENREDADERA","HONGOS"],"flores":["FLORES"]}
 def exportar():
-    sk=bpy.data.objects["BUEY_RIG"]; vk.kill("X_")
+    sk=bpy.data.objects["BUEY_RIG"]; vk.kill("X_"); cE=vk.col("Export"); cE.hide_viewport=False; cE.hide_render=False
+    for lc in bpy.context.view_layer.layer_collection.children:
+        if lc.name=="Export": lc.exclude=False; lc.hide_viewport=False
     def flat_(n,im=None):
         m=bpy.data.materials.get(n) or bpy.data.materials.new(n); m.use_nodes=True; T=m.node_tree; T.nodes.clear(); b=T.nodes.new("ShaderNodeBsdfPrincipled"); o=T.nodes.new("ShaderNodeOutputMaterial"); T.links.new(b.outputs[0],o.inputs[0]); b.inputs["Roughness"].default_value=1
         if im: i=T.nodes.new("ShaderNodeTexImage"); i.image=im; T.links.new(i.outputs[0],b.inputs["Base Color"])
@@ -217,7 +239,7 @@ def exportar():
         me=o.data; a=cos(me); return np.stack([np.linalg.norm(a-p,axis=1) for p in EP]).argmin(0)
     for k in range(3): J.append(join("X_maldicion%d"%k,[copia(bpy.data.objects[n],"m%d%s"%(k,n),isla(bpy.data.objects[n])==k) for n in("COSTRA","ESTACAS","HIERROS","SOGAS_ESTACA","SELLOS")],"Export"))
     for j in J: j.name=j.name.replace("X_","") if False else j.name; j.data.name=j.name
-    solo(J[0],*J[1:],sk); f=vk.ROOT+r"\\export\\jefe_buey.glb"
+    solo(J[0],*J[1:],sk); f=os.path.join(vk.ROOT,"export","jefe_buey.glb")
     with bpy.context.temp_override(**ctx()):
         bpy.ops.export_scene.gltf(filepath=f,use_selection=True,export_format="GLB",export_image_format="JPEG",export_image_quality=88,export_vertex_color="ACTIVE",export_all_vertex_colors=False,export_attributes=True,export_animations=True,export_animation_mode="ACTIONS",export_force_sampling=True,export_optimize_animation_size=True,export_def_bones=True,export_skins=True,export_morph=True,export_morph_normal=True,export_yup=True)
     t={j.name:sum(len(p.vertices)-2 for p in j.data.polygons) for j in J}; bpy.data.collections["Export"].hide_viewport=True; bpy.data.collections["Export"].hide_render=True

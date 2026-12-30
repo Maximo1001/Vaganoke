@@ -11,10 +11,10 @@ float ruido(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
 const escalaDe = (malla) => malla.isSkinnedMesh ? new THREE.Vector3().setFromMatrixColumn(malla.skeleton.boneInverses[0], 0).length() : 1;
 
 // Uniformes que comparten todas las piezas de un personaje
-export const estado = () => ({ uTiempo: { value: 0 }, uViento: { value: 0.35 }, uLibre: { value: 0 } });
+export const estado = () => ({ uTiempo: { value: 0 }, uViento: { value: 0.35 }, uLibre: { value: 0 }, uGolpe: { value: new THREE.Vector4(0, 0, 0, 9) }, uFuerza: { value: 0 }, uVela: { value: 1 }, uFlash: { value: 0 } });
 
 const VERTICE = /* glsl */`
-varying vec3 vReposo; uniform float uEsc, uTiempo, uViento, uLibre;
+varying vec3 vReposo; uniform float uEsc, uTiempo, uViento, uLibre, uFuerza; uniform vec4 uGolpe; varying float vOnda;
 #ifdef LIBRE
   attribute vec4 _libre; varying vec4 vLibre; varying float vPaso;
 #endif
@@ -26,6 +26,10 @@ const MUEVE = /* glsl */`
   vHebra = uv; { vec3 r = position*uEsc; float o = sin(uTiempo*1.9 + r.x*1.7 + r.z*1.3)*.6 + sin(uTiempo*3.7 + r.y*2.9 + r.z)*.4;
   transformed += vec3(.055*o, .012*o, .045*sin(uTiempo*1.4 + r.y*2.)) * uViento * uv.y*uv.y / uEsc; }
 #endif`;
+// Cada golpe recorre el pelaje como una onda desde donde ha entrado
+const GOLPE = /* glsl */`
+{ vec3 w=(modelMatrix*vec4(transformed,1.)).xyz; vec3 d=w-uGolpe.xyz; float l=length(d), tt=uGolpe.w, fr=tt*9.; vOnda=uFuerza*exp(-l*.9)*exp(-tt*9.); 
+  float o=uFuerza*exp(-abs(l-fr)*1.5)*exp(-tt*4.2)*smoothstep(4.2,.5,l); transformed+=transpose(mat3(modelMatrix))*normalize(d+1e-4)*.17*o; }`;
 // La ola de color sale del lomo y recorre el cuerpo
 const OLA = /* glsl */`
 #ifdef LIBRE
@@ -40,10 +44,10 @@ export function pintado(origen, malla, comun, { sombra = [0.60, 0.50, 0.62], pin
     Object.assign(s.uniforms, comun, { uEsc: esc, uSombra: { value: new THREE.Vector3(...sombra) }, uDisuelve: disuelve ?? { value: 0 } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VERTICE}\n${RUIDO}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvReposo = position*uEsc;\n${MUEVE}`)
-      .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${OLA}`);
+      .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${OLA}\n${GOLPE}`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', /* glsl */`#include <common>
-varying vec3 vReposo; uniform vec3 uSombra; uniform float uDisuelve, uTiempo;
+varying vec3 vReposo; uniform vec3 uSombra; uniform float uDisuelve, uTiempo, uVela, uFlash; varying float vOnda;
 #ifdef LIBRE
   varying vec4 vLibre; varying float vPaso;
 #endif
@@ -75,7 +79,8 @@ float luzPropia = 0., ascua = 0.;
         fondo = mix(fondo, uSombra*1.14, smoothstep(.50,.60,relleno));
         vec3 tono = mix(fondo, vec3(1.), smoothstep(.40,.46,luz));
         tono = mix(tono, vec3(1.10,1.07,.98), smoothstep(.84,.92,luz));
-        outgoingLight = diffuseColor.rgb * mix(tono, vec3(1.15 + .25*sin(uTiempo*2.1 + vReposo.y*2.)), luzPropia);
+        outgoingLight = diffuseColor.rgb * mix(tono, vec3(1.15 + .25*sin(uTiempo*2.1 + vReposo.y*2.)) * mix(.22, 1. + uFlash*1.6, uVela), luzPropia);
+        outgoingLight = mix(outgoingLight, vec3(.93,1.,.98), clamp(vOnda*1.15,0.,.82)*(.55+.45*step(0.,trazo+.12)));
         outgoingLight = mix(outgoingLight, vec3(1.,.80,.42), ascua*.85);
         #include <opaque_fragment>`);
   };
@@ -90,7 +95,7 @@ export function tinta(malla, comun, { grosor = 0.0017, pelo = false, disuelve = 
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, comun, { uEsc: esc, uGrosor: { value: grosor }, uDisuelve: disuelve ?? { value: 0 } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VERTICE}\nuniform float uGrosor;\n${RUIDO}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvReposo = position*uEsc;\n${MUEVE}\ntransformed += normalize(normal) * uGrosor / uEsc * (.55 + .9*ruido(vReposo*11.));`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvReposo = position*uEsc;\n${MUEVE}\nvOnda=0.;\ntransformed += normalize(normal) * uGrosor / uEsc * (.55 + .9*ruido(vReposo*11.));`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vReposo; uniform float uDisuelve, uLibre;\n${RUIDO}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n#ifdef PELO\n  diffuseColor.rgb = mix(vec3(.018,.021,.032), vec3(.20,.135,.085), uLibre);\n#endif\n#ifdef DISUELVE\n  if (uDisuelve*1.12 > ruido(vReposo*5.5)*.65 + ruido(vReposo*17.)*.35) discard;\n#endif`);
   };

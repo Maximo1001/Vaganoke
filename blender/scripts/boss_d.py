@@ -3,6 +3,7 @@ from boss_c import *
 import boss_b, os
 JB=vk.ROOT+r"\\blender\\jefe_buey_juego.blend"
 def ctx():
+    if bpy.app.background or not bpy.context.window_manager.windows: return {}
     w=bpy.context.window_manager.windows[0]; ar=next(a for a in w.screen.areas if a.type=="VIEW_3D"); return dict(window=w,area=ar,region=next(r for r in ar.regions if r.type=="WINDOW"))
 def solo(o,*ex):
     for x in bpy.context.view_layer.objects: x.select_set(False)

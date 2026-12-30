@@ -1,0 +1,10 @@
+// Lo que el jugador puede cambiar. Se guarda en el navegador.
+export const ACCIONES = [['adelante', 'Avanzar'], ['atras', 'Retroceder'], ['izquierda', 'Izquierda'], ['derecha', 'Derecha'], ['caminar', 'Caminar / correr'], ['salta', 'Saltar y planear'], ['esquiva', 'Esquivar; mantén para correr con el viento'], ['ataque', 'Atacar con la espada'], ['bloquea', 'Escudo de aire'], ['viento', 'Media luna de viento'], ['ascenso', 'Corriente ascendente / picado'], ['desenvaine', 'Desenvaine'], ['tormenta', 'Ojo del tifón'], ['fija', 'Fijar la cámara']];
+const TECLAS = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', caminar: 'KeyC', salta: 'Space', esquiva: 'ShiftLeft', ataque: 'Raton0', bloquea: 'Raton2', viento: 'KeyQ', ascenso: 'KeyE', desenvaine: 'KeyR', tormenta: 'KeyV', fija: 'KeyF' };
+const INICIAL = { general: 80, musica: 60, efectos: 85, sensibilidad: 50, invertir: false, temblor: 100, calidad: 'auto', destellos: true, ayudas: true };
+let guardado = {}; try { guardado = JSON.parse(localStorage.getItem('vaganoke') ?? '{}'); } catch { /* sin almacenamiento */ }
+export const ajustes = { ...INICIAL, ...guardado, teclas: { ...TECLAS, ...guardado.teclas } }, oyentes = [];
+export function cambia(k, v) { ajustes[k] = v; guarda(); } export function guarda() { try { localStorage.setItem('vaganoke', JSON.stringify(ajustes)); } catch { /* sin almacenamiento */ } for (const f of oyentes) f(); }
+export function restauraTeclas() { ajustes.teclas = { ...TECLAS }; guarda(); }
+const NOM = { Space: 'Espacio', ShiftLeft: 'Mayús', ShiftRight: 'Mayús der.', ControlLeft: 'Ctrl', ControlRight: 'Ctrl der.', AltLeft: 'Alt', AltRight: 'Alt Gr', Tab: 'Tab', CapsLock: 'Bloq Mayús', Enter: 'Intro', Backspace: 'Retroceso', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Raton0: 'Clic izq.', Raton1: 'Clic central', Raton2: 'Clic der.', Raton3: 'Ratón 4', Raton4: 'Ratón 5', Semicolon: 'Ñ', Comma: ',', Period: '.', Slash: '-', Minus: "'", IntlBackslash: '<' };
+export const nombreTecla = (c) => NOM[c] ?? c?.replace(/^Key|^Digit/, '').replace('Numpad', 'Núm ') ?? '—';
