@@ -24,7 +24,7 @@ export class Imagen {
           vec3 pa=hoja(u), I=mix(vec3(.030,.026,.030),pa,v); float ro=smoothstep(.10,.26,kk.r-max(kk.g,kk.b)*1.25); I=mix(I,mix(vec3(.30,.020,.016),vec3(.62,.060,.035),smoothstep(.1,.5,L)),ro*.92);
           float M=1.-smoothstep(-.04,.05,(length((u-foco)*vec2(asp,1.))*.62+fb(q*4.5)*.42)-(1.-tin)*1.75); float bor=smoothstep(.0,.5,M)*smoothstep(1.,.5,M); vec3 mez=mix(I,k,M); mez=mix(mez,mez*vec3(.36,.34,.36),bor*.8); k=mix(k,mez,step(.001,tin));
           // instante de impacto: la imagen se queda en tinta un parpadeo
-          float g=smoothstep(.30,.36,L+(gr-.5)*.2); vec3 G=mix(vec3(.94,.92,.86),vec3(.02,.02,.03),g); G=mix(G,vec3(.70,.05,.03),ro); k=mix(k,G,golpe);
+          float g=smoothstep(.43,.50,L+(gr-.5)*.16)*(1.-e*.9*step(L,.8)); vec3 G=mix(vec3(.02,.018,.022),pa*1.04,g); G=mix(G,vec3(.62,.05,.03),ro); k=mix(k,G,golpe);
         }
         // daño: tinta roja que entra por los bordes; con poca vida, el color se va
         float bo=smoothstep(.20,.62,length(c*vec2(.92,1.05))+(fb(q*5.+T*.05)-.5)*.34); k=mix(k,mix(vec3(.20,.008,.010),k*vec3(1.,.35,.32),.35),bo*dolor*.9); float ba=smoothstep(.34,.0,vida); k=mix(k,vec3(dot(k,vec3(.3,.6,.1)))*vec3(1.02,.98,.95),ba*.55); k=mix(k,k*vec3(.35,.30,.33),ba*bo*(.75+.15*sin(T*4.)));

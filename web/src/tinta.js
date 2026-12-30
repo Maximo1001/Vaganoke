@@ -28,7 +28,7 @@ const MUEVE = /* glsl */`
 #endif`;
 // Cada golpe recorre el pelaje como una onda desde donde ha entrado
 const GOLPE = /* glsl */`
-{ vec3 w=(modelMatrix*vec4(transformed,1.)).xyz; vec3 d=w-uGolpe.xyz; float l=length(d), tt=uGolpe.w, fr=tt*9.; vOnda=uFuerza*exp(-l*.9)*exp(-tt*9.); 
+{ vec3 w=(modelMatrix*vec4(transformed,1.)).xyz; vec3 d=w-uGolpe.xyz; float l=length(d), tt=uGolpe.w, fr=tt*9.; vOnda=uFuerza*exp(-l*l*.75)*exp(-tt*10.); 
   float o=uFuerza*exp(-abs(l-fr)*1.5)*exp(-tt*4.2)*smoothstep(4.2,.5,l); transformed+=transpose(mat3(modelMatrix))*normalize(d+1e-4)*.17*o; }`;
 // La ola de color sale del lomo y recorre el cuerpo
 const OLA = /* glsl */`

@@ -13,4 +13,7 @@ if q=="prota":
     import prota_anim as m; print(m.hornea(), m.exporta())
 else:
     import carga; m=carga.carga("boss_a","boss_b","boss_c","boss_d","boss_e"); print(m.animar()); print(m.suelo()); print(m.exportar())
-if "guarda" in sys.argv: bpy.context.preferences.filepaths.save_version=0; bpy.ops.wm.save_mainfile(filepath=f,compress=True)
+if "guarda" in sys.argv:
+    for i in bpy.data.images:
+        if i.filepath and os.path.exists(bpy.path.abspath(i.filepath)): i.filepath="//texturas/"+os.path.basename(i.filepath); i.pack()
+    bpy.context.preferences.filepaths.save_version=0; bpy.ops.wm.save_mainfile(filepath=f,compress=True)
