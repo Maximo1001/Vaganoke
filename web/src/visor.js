@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { modelo } from './carga.js';
 import { vestir } from './tinta.js';
-import { crearJefe } from './jefe.js';
+import { crearJefe, BUEY } from './jefe.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.shadowMap.enabled = true; document.body.prepend(renderer.domElement);
@@ -16,7 +16,7 @@ const suelo = new THREE.Mesh(new THREE.CircleGeometry(40, 64).rotateX(-Math.PI /
 
 const aviso = document.getElementById('carga'), panel = document.getElementById('panel');
 try {
-  const [jefe, { scene: prota }] = await Promise.all([crearJefe((e) => { aviso.textContent = `Despertando al buey… ${(e.loaded / 1048576).toFixed(1)} MB`; }), modelo('protagonista')]);
+  const [jefe, { scene: prota }] = await Promise.all([crearJefe(BUEY, (e) => { aviso.textContent = `Despertando al buey… ${(e.loaded / 1048576).toFixed(1)} MB`; }), modelo('protagonista')]);
   escena.add(jefe.raiz, jefe.cenizas.puntos, prota); const comunProta = vestir(prota); prota.position.set(2.4, 0.018, 6.6); prota.rotation.y = Math.PI + 0.35; aviso.remove();
   const botones = [['reposo', 'Reposo'], ['andar', 'Andar'], ['aviso_embestida', 'Embestida'], ['cornada', 'Cornada'], ['pisoton', 'Pisotón'], ['coz', 'Coz'], ['bramido', 'Bramido'], ['aturdido', 'Aturdido'], ['estaca', 'Romper estaca'], ['liberar', 'Liberar'], ['maldecir', 'Empezar de nuevo']];
   panel.hidden = false; panel.innerHTML = botones.map(([k, n]) => `<button data-x="${k}">${n}</button>`).join('');
