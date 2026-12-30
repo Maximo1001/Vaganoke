@@ -4,11 +4,13 @@ Juego de aventura y combate elemental para navegador (Three.js y WebGL), con asp
 
 **Jugar:** https://maximo1001.github.io/Vaganoke/ · **Visor del buey:** https://maximo1001.github.io/Vaganoke/buey.html
 
-Un guerrero errante se enfrenta a bestias presas de una maldición. No se las mata: se las vence para poder liberarlas. Al empezar se elige bestia (el buey del santuario, la grulla del ocaso o el armiño de la nevada) y bending (Aire, Tierra, Agua o Fuego).
+Un guerrero errante se enfrenta a bestias presas de una maldición. No se las mata: se las vence para poder liberarlas. Al empezar se elige bestia (el buey del santuario, la grulla del ocaso, el armiño de la nevada o el ciempiés de las dunas) y bending (Aire, Tierra, Agua o Fuego).
 
 ![El dragón de fuego rodea a la grulla](capturas/80_fuego_dragon.jpg)
 
 ![El armiño de la nevada](capturas/80_armino_nevada.jpg)
+
+![El ciempiés de las dunas](capturas/90_ciempies_dunas.jpg)
 
 Controles por defecto (se cambian en Configuración): WASD moverse, ratón mirar, F fijar la cámara, C caminar.
 
@@ -40,10 +42,10 @@ El Fuego se calienta al pegar sin parar: al máximo se vuelve azul y golpea más
 
 - `web`: el juego. Para abrirlo en tu PC: `npm install` y `npm run dev` dentro de esta carpeta.
 - `blender`: modelos originales, versiones de juego con esqueleto y animaciones, y los scripts que los generan.
-- `arte`: scripts que pintan los iconos y las piezas de la HUD (`python arte/hud.py`).
+- `arte`: scripts que pintan los iconos y las piezas de la HUD (`python arte/hud.py`). Los iconos y retratos son fotos del propio juego: `arte/estudio` las saca y `arte/sellos.py` las monta.
 - `capturas`: imágenes del proceso.
 
-Para volver a exportar un modelo sin abrir Blender: `python blender/scripts/nube.py prota` o `jefe` (necesita el módulo `bpy` 5.3). La grulla se genera con `grulla_b.py`, el armiño con `armino_b.py`, la cabeza del dragón con `dragon.py`, las piedras con `rocas.py`, y la espada de la derrota con `tumba.py`.
+Para volver a exportar un modelo sin abrir Blender: `python blender/scripts/nube.py prota` o `jefe` (necesita el módulo `bpy` 5.3). La grulla se genera con `grulla_b.py`, el armiño con `armino_b.py`, la cabeza del dragón con `dragon.py`, el ciempiés con `ciempies.py`, las piedras con `rocas.py`, y la espada de la derrota con `tumba.py`.
 
 Al subir cambios de `web` a `main`, la página se actualiza sola.
 

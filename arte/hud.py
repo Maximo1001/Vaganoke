@@ -2,6 +2,10 @@
 import sys, os, numpy as np
 from PIL import Image, ImageFont, ImageDraw
 from pincel import *; from fontTools.ttLib import TTFont
+T='#17120f'; B='#fffaf0'
+A1,A2,A3='#8fcac4','#4f9a98','#d9f1ec'; V1,V2,V3='#c79a5e','#8d6a45','#7f9a4a'; W1,W2,W3='#3f86a6','#1f4f78','#a9d8de'; H1='#8cc3dc'; R='#b5281b'
+def esp(cx,cy,r0,r1,v,a0=0,n=40,ex=1,ey=1): return [(cx+(r0+(r1-r0)*t)*np.cos(a0+v*6.283*t)*ex, cy+(r0+(r1-r0)*t)*np.sin(a0+v*6.283*t)*ey) for t in np.linspace(0,1,n)]
+def arc(cx,cy,r,a,b,n=24,ey=1): return [(cx+r*np.cos(np.radians(t)),cy+r*ey*np.sin(np.radians(t))) for t in np.linspace(a,b,n)]
 D='../web/public/hud/'; os.makedirs(D,exist_ok=True)
 f=TTFont('../web/public/letras/kanji.woff2'); f.flavor=None; f.save('/tmp/kanji.ttf')
 def glifo(h,c,x,y,t,col,al=1):
