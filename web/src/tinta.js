@@ -11,7 +11,7 @@ float ruido(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
 const escalaDe = (malla) => malla.isSkinnedMesh ? new THREE.Vector3().setFromMatrixColumn(malla.skeleton.boneInverses[0], 0).length() : 1;
 
 // Uniformes que comparten todas las piezas de un personaje
-export const estado = () => ({ uTiempo: { value: 0 }, uViento: { value: 0.35 }, uLibre: { value: 0 }, uGolpe: { value: new THREE.Vector4(0, 0, 0, 9) }, uFuerza: { value: 0 }, uVela: { value: 1 }, uFlash: { value: 0 } });
+export const estado = () => ({ uTiempo: { value: 0 }, uViento: { value: 0.35 }, uLibre: { value: 0 }, uGolpe: { value: new THREE.Vector4(0, 0, 0, 9) }, uFuerza: { value: 0 }, uVela: { value: 1 }, uFlash: { value: 0 }, uHielo: { value: 0 } });
 
 const VERTICE = /* glsl */`
 varying vec3 vReposo; uniform float uEsc, uTiempo, uViento, uLibre, uFuerza; uniform vec4 uGolpe; varying float vOnda;
@@ -47,7 +47,7 @@ export function pintado(origen, malla, comun, { sombra = [0.60, 0.50, 0.62], pin
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${OLA}\n${GOLPE}`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', /* glsl */`#include <common>
-varying vec3 vReposo; uniform vec3 uSombra; uniform float uDisuelve, uTiempo, uVela, uFlash; varying float vOnda;
+varying vec3 vReposo; uniform vec3 uSombra; uniform float uDisuelve, uTiempo, uVela, uFlash, uHielo; varying float vOnda;
 #ifdef LIBRE
   varying vec4 vLibre; varying float vPaso;
 #endif
@@ -82,6 +82,7 @@ float luzPropia = 0., ascua = 0.;
         outgoingLight = diffuseColor.rgb * mix(tono, vec3(1.15 + .25*sin(uTiempo*2.1 + vReposo.y*2.)) * mix(.22, 1. + uFlash*1.6, uVela), luzPropia);
         outgoingLight = mix(outgoingLight, vec3(.93,1.,.98), clamp(vOnda*1.15,0.,.82)*(.55+.45*step(0.,trazo+.12)));
         outgoingLight = mix(outgoingLight, vec3(1.,.80,.42), ascua*.85);
+        if (uHielo > .01) { float h = ruido(vReposo*3.1)*.55 + ruido(vReposo*11.)*.45, q = uHielo*1.25 - h - (1.-uHielo)*.12*(1.-nMundo.y); float k = smoothstep(.0,.06,q); vec3 hi = mix(vec3(.16,.42,.55), vec3(.56,.86,.92), smoothstep(.40,.47,luz+trazo*.4)); hi = mix(hi, vec3(.94,1.,1.), smoothstep(.10,.0,abs(q-.03)) + smoothstep(.60,.68,ruido(vReposo*19.))*.6); outgoingLight = mix(outgoingLight, hi, k*.90); }
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => JSON.stringify([m.defines, pincel, trazo]);

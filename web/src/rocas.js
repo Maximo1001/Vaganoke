@@ -16,7 +16,7 @@ function materialRoca() {
 }
 
 // Muchas piezas pequeñas con su línea de tinta
-class Tropa {
+export class Tropa {
   constructor(geos, mat, n, gr) { this.g = new THREE.Group(); this.n = n; this.i = 0; this.k = geos.length; this.m = geos.map((g) => { const c = Math.ceil(n / geos.length), a = new THREE.InstancedMesh(g, mat, c), l = linea(g, gr), b = new THREE.InstancedMesh(g, l.material, c); b.instanceMatrix = a.instanceMatrix; for (const x of [a, b]) { x.frustumCulled = false; x.layers.enable(2); this.g.add(x); } a.castShadow = a.receiveShadow = true; return a; }); this.a = Array.from({ length: n }, () => ({ v: 0 })); for (let i = 0; i < n; i++) this.pon(i, M.makeScale(0, 0, 0)); }
   pon(i, m) { this.m[i % this.k].setMatrixAt(Math.floor(i / this.k), m); } listo() { for (const x of this.m) x.instanceMatrix.needsUpdate = true; } hueco() { return this.i = (this.i + 1) % this.n; }
 }

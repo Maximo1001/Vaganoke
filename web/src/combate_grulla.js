@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RADIO } from './prado.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), az = (a, b) => a + (b - a) * Math.random(), ang = (d) => Math.atan2(Math.sin(d), Math.cos(d)), Y = V(0, 1, 0), sua = THREE.MathUtils.smootherstep, lim = THREE.MathUtils.clamp;
-export const VIDA_GRULLA = 2700;
+export const VIDA_GRULLA = 3400;
 
 // Plumas afiladas: vuelan, se clavan en el suelo y se deshacen
 class Plumas {
@@ -15,9 +15,10 @@ class Plumas {
   quita() { this.a.forEach((x) => (x.e = 0)); }
 }
 
+const ATURDE = 'aturdida';
 export function crearCombateGrulla({ jefe, aire, sonido, prota: dame, avisa, ritmo, rocas, agua, escena }) {
   const R = jefe.raiz, s = sonido, plumas = new Plumas(); escena.add(plumas.m); jefe.plumas = plumas;
-  let derribos = 0, estado_ = 'dormido', vida = VIDA_GRULLA, post = 0, fase = 0, te = 0, espera = 1.5, ata = null, id = 0, vel = 0, ondas = [], ultimo = '', repite = 0, fiereza = 1, golpes = 0, tiempo = 0, danoRecibido = 0, velGiro = 0, encaja = 0, lado = 1, vuelta = 0, aereo = 0, pasoT = 0, anterior = V(), dir = V(), citas = [], retiros = 0;
+  let sujT = 0, sujTipo = '', veces = 0, reposoS = 0, derribos = 0, estado_ = 'dormido', vida = VIDA_GRULLA, post = 0, fase = 0, te = 0, espera = 1.5, ata = null, id = 0, vel = 0, ondas = [], ultimo = '', repite = 0, fiereza = 1, golpes = 0, tiempo = 0, danoRecibido = 0, velGiro = 0, encaja = 0, lado = 1, vuelta = 0, aereo = 0, pasoT = 0, anterior = V(), dir = V(), citas = [], retiros = 0;
   const local = (x, y, z) => V(x, y, z).applyAxisAngle(Y, R.rotation.y).add(R.position), adelante = () => V(Math.sin(R.rotation.y), 0, Math.cos(R.rotation.y)), suelo = () => R.position.y < 0.9, cambia = (e) => { estado_ = e; te = 0; };
   const linea = (p) => { const f = adelante(), tum = ['derribado', 'rendido', 'clavada', 'fase'].includes(estado_), z = lim((p.x - R.position.x) * f.x + (p.z - R.position.z) * f.z, -0.9, tum ? 2.5 : 0.7), q = V(R.position.x + f.x * z, R.position.y, R.position.z + f.z * z); q.r = z > 1 ? 0.55 : 0.85; return q; };
   const temblor = (k, p) => { const pr = dame(); pr.temblor = Math.max(pr.temblor, k * Math.max(0, 1 - pr.cuerpo.position.distanceTo(p) / 26)); };
@@ -68,20 +69,23 @@ export function crearCombateGrulla({ jefe, aire, sonido, prota: dame, avisa, rit
   const C = {
     get estado() { return estado_; }, get vida() { return vida; }, get post() { return post; }, get fase() { return fase; }, get golpes() { return golpes; }, get tiempo() { return tiempo; }, get dano() { return danoRecibido; }, get ataque() { return ata?.n; }, local, adelante, linea,
     blanco(p) { if (['libre', 'liberando'].includes(estado_)) return null; const q = linea(p), dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz) || 1; return { p: V(q.x + dx / d * q.r, R.position.y + (['derribado', 'rendido', 'clavada'].includes(estado_) ? 1.3 : 1.9), q.z + dz / d * q.r), d: Math.max(0, d - q.r - 0.35), centro: q, y: R.position.y }; },
-    reinicia(despierto) { R.position.set(0, 0, 0); R.rotation.y = despierto ? 0 : -0.35; vida = VIDA_GRULLA; derribos = encaja = post = fase = vel = golpes = tiempo = danoRecibido = velGiro = retiros = 0; ata = null; ondas = []; ondasV = []; citas = []; fiereza = 1; espera = 1.6; ultimo = ''; plumas.quita(); jefe.maldecir(); jefe.vela(despierto ? 1 : 0.12); jefe.anima(despierto ? 'guardia' : 'dormida', 0); cambia(despierto ? 'pelea' : 'dormido'); },
+    reinicia(despierto) { veces = reposoS = 0; jefe.ritmo = 1; jefe.hielo = 0; R.position.set(0, 0, 0); R.rotation.y = despierto ? 0 : -0.35; vida = VIDA_GRULLA; derribos = encaja = post = fase = vel = golpes = tiempo = danoRecibido = velGiro = retiros = 0; ata = null; ondas = []; ondasV = []; citas = []; fiereza = 1; espera = 1.6; ultimo = ''; plumas.quita(); jefe.maldecir(); jefe.vela(despierto ? 1 : 0.12); jefe.anima(despierto ? 'guardia' : 'dormida', 0); cambia(despierto ? 'pelea' : 'dormido'); },
     despierta() { cambia('despierta'); jefe.anima('despertar', 0.25); jefe.vela(1); }, empieza() { cambia('pelea'); espera = 0.7; jefe.anima('guardia', 0.3); }, bramido() { jefe.anima('grito', 0.3); },
     golpea(c, r, d) {
       if (['libre', 'liberando', 'despierta', 'fase', 'rendido'].includes(estado_)) return false; const y = R.position.y, tum = ['derribado', 'clavada'].includes(estado_); if (c.y - r * 0.6 > y + (tum ? 2.9 : 4.1) || c.y + r < y + 0.7) return false; const q = linea(c), dx = c.x - q.x, dz = c.z - q.z, D = Math.hypot(dx, dz); if (D > q.r + r) return false;
-      const f = d.f ?? 1, n = V(dx, 0, dz).normalize(), h = V(q.x + n.x * Math.min(D, q.r * 0.8), lim(c.y + az(-0.2, 0.4), y + (tum ? 0.7 : 1.2), y + (tum ? 1.7 : 2.8)), q.z + n.z * Math.min(D, q.r * 0.8)), mul = estado_ === 'derribado' ? 1.4 : estado_ === 'clavada' ? 1.3 : 1;
+      const f = d.f ?? 1, n = V(dx, 0, dz).normalize(), h = V(q.x + n.x * Math.min(D, q.r * 0.8), lim(c.y + az(-0.2, 0.4), y + (tum ? 0.7 : 1.2), y + (tum ? 1.7 : 2.8)), q.z + n.z * Math.min(D, q.r * 0.8)), mul = estado_ === 'derribado' ? 1.4 : estado_ === 'clavada' ? 1.3 : estado_ === 'sujeto' ? 1.15 : 1;
       if (estado_ === 'dormido') { avisa('despierta'); jefe.sacude(h, d.dir, 2); aire.impacto(h, 1.6, d.dir); s.tajo(1.2); return true; }
       jefe.sacude(h, d.dir ?? n.clone().negate(), f); if (!d.mudo) { aire.impacto(h, Math.min(2.3, 0.55 + f * 0.5), n); s.tajo(f); for (let i = 0; i < 1 + f * 2; i++) plumas.lanza(h, V(az(-4, 4), az(2, 6), az(-4, 4)), { libre: true, cae: 9, tam: 0.6, dado: true }); marca(h, f); } vida -= d.dano * mul; golpes++; suma(d.post * (d.contra ? 1.4 : 1)); avisa('vida', d.dano); encaja += d.dano;
       if (y > 1.5 && ata?.n === 'vuelo') { aereo += d.dano; if (aereo > 62) { avisa('enlace', 'Derribada del cielo'); post = 100; derriba(); } }
       if (f >= 2 && estado_ === 'pelea' && !ata && jefe.clip !== 'golpe') jefe.anima('golpe', 0.06); const l = [0.66, 0.33, 0][fase]; if (vida <= VIDA_GRULLA * l) { vida = VIDA_GRULLA * l; if (fase < 2) rompe(); else rinde(); } return true;
     },
-    libera() { cambia('liberando'); jefe.liberar(); }, libre() { cambia('libre'); vuelta = 0; },
+    // algo la retiene: hielo, una mano de piedra, una esfera de agua. Cada vez aguanta menos
+    sujeta(t, tipo, fuerza) { if (!['pelea', 'ataque', 'aturdido', 'frena', 'posa', 'clavada', 'alza'].includes(estado_) || (!fuerza && reposoS > 0) || R.position.y > 1.4) return false; const d = t / (1 + veces * 0.3); veces++; reposoS = d + 7; sujT = d; sujTipo = tipo; ata = null; vel = 0; R.position.y = 0; cambia('sujeto'); jefe.ritmo = 1; if (tipo === 'hielo') jefe.ritmo = 0; else jefe.anima(ATURDE, 0.12, tipo === 'mano' ? 1.5 : 0.7); return true; },
+    suelta() { if (estado_ === 'sujeto') sujT = 0; }, get sujeto() { return estado_ === 'sujeto' ? sujTipo : null; }, frio(x) { jefe.hielo = x; },
+    libera() { jefe.hielo = 0; cambia('liberando'); jefe.liberar(); }, libre() { cambia('libre'); vuelta = 0; },
     prueba(n, op) { lanza(n, op); }, choca(f, p) { suma(p); jefe.sacude(local(0, 2, 1), f, 2.5); },
     mueve(dt, pelea) {
-      te += dt; const pr = dame(), p = pr.cuerpo.position; if (!['dormido', 'libre'].includes(estado_) && pelea) tiempo += dt; post = Math.max(0, post - dt * 1.5); { const ya = []; citas = citas.filter((c) => ((c[0] -= dt) <= 0 ? (ya.push(c[1]), false) : true)); if (['pelea', 'ataque', 'posa', 'clavada', 'aturdido', 'cae', 'derribado', 'alza', 'fase', 'rendido'].includes(estado_)) ya.forEach((f) => f()); }
+      te += dt; reposoS -= dt; if (estado_ !== 'sujeto') jefe.ritmo = 1; const pr = dame(), p = pr.cuerpo.position; if (!['dormido', 'libre'].includes(estado_) && pelea) tiempo += dt; post = Math.max(0, post - dt * 1.5); { const ya = []; citas = citas.filter((c) => ((c[0] -= dt) <= 0 ? (ya.push(c[1]), false) : true)); if (['pelea', 'ataque', 'sujeto', 'posa', 'clavada', 'aturdido', 'cae', 'derribado', 'alza', 'fase', 'rendido'].includes(estado_)) ya.forEach((f) => f()); }
       const g = ang(Math.atan2(p.x - R.position.x, p.z - R.position.z) - R.rotation.y), b = C.blanco(p), d = b ? b.d : 9;
       if (estado_ === 'pelea' && pelea) {
         espera -= dt * (encaja > 140 ? 2.6 : 1); R.position.y = 0; const quiere = d > 7 ? 7.6 : d > 3.6 ? 2.4 : d < 1.4 ? -1.6 : 0; vel += ((Math.abs(g) < 1.1 ? quiere : 0) - vel) * Math.min(1, dt * 5); gira(dt, d > 7 ? 2.8 : 2.2); R.position.addScaledVector(adelante(), vel * dt); if (jefe.clip !== 'golpe') { const mov = Math.max(Math.abs(vel), Math.abs(velGiro) * 0.9); if (mov > 4.2) jefe.anima('correr', 0.2, vel / 7.4); else if (mov > 0.4) jefe.anima('andar', 0.25, Math.sign(vel || 1) * Math.max(0.7, mov / 1.5)); else jefe.anima('guardia', 0.3); }
@@ -90,6 +94,7 @@ export function crearCombateGrulla({ jefe, aire, sonido, prota: dame, avisa, rit
       else if (estado_ === 'posa') { if (te > 0.95) { espera = 0.5; cambia('pelea'); } }
       else if (estado_ === 'clavada') { if (Math.random() < dt * 7) salpica(local(az(-0.3, 0.3), 0, 2.7), 0.35); if (te > 0) { jefe.anima('impacto', 0.15, 1.3, 0.25); cambia('posa'); } }
       else if (estado_ === 'cae') { dir.y -= dt * 26; R.position.y += dir.y * dt; if (R.position.y <= 0) { tumba(); golpeSuelo(0.8); ondas = []; } }
+      else if (estado_ === 'sujeto') { if (te > sujT) { jefe.ritmo = 1; espera = 0.35; cambia('pelea'); } }
       else if (estado_ === 'aturdido') { if (te > 2.0) { espera = 0.3; cambia('pelea'); } } else if (estado_ === 'derribado') { if (te > 4.4) { jefe.anima('alzarse', 0.2); cambia('alza'); } } else if (estado_ === 'alza') { if (te > 1.2) { espera = 0.3; cambia('pelea'); } }
       else if (estado_ === 'fase') { if (te > 1.4 && !ata) { ata = { n: 'x', id: 0 }; jefe.anima('alzarse', 0.2); } if (te > 2.4 && !ata.b) { ata.b = 1; jefe.anima('grito', 0.25, 1.1); } if (te > 3.1 && !ata.c) { ata.c = 1; s.grito(1, 0.9); jefe.destello(2); for (let i = 0; i < 2; i++) onda(R.position, 14, 20, 6, 2, i * 0.3); } if (te > 4.5) { ata = null; espera = 0.1; cambia('pelea'); lanza('vuelo', { lluvia: true }); } }
       else if (estado_ === 'libre') { if (!R.userData.ido) { if (te < 0.05) jefe.anima('despegue', 0.4); if (te > 0.55) R.position.y += dt * Math.min(5, (te - 0.5) * 3); if (te > 0.95) { jefe.anima(R.position.y > 11 ? 'planeo' : 'vuelo', 0.5); const w = 0.30; if (te > 1.6) { R.rotation.y += dt * w * Math.min(1, te - 1.6); R.position.addScaledVector(adelante(), dt * 26 * w * Math.min(1, (te - 1.6) * 0.5)); } if (R.position.y > 13) R.position.y = 13; if (Math.random() < dt * 1.2) plumas.lanza(local(0, 2, -1), V(az(-1, 1), -0.6, az(-1, 1)), { libre: true, dado: true, cae: 0.4, tam: 0.8 }); } } }

@@ -75,6 +75,28 @@ def lasca(nom,s,h=.022,caras=520):
         e=smax(e,y-H,.02); e=smax(e,-y,.02); d=e if d is None else smin(d,e,.012)
     d=d+.010*ruido(P,6,s); malla(nom,P,d,h,caras,rng=r)
 def casco(nom,s): r=np.random.default_rng(s); P=rej((-1.2,)*3,(1.2,)*3,.09); d=convexo(P,(0,0,0),.92,11,r,k=.06); malla(nom,P,d,.09,170,rng=r)
+def bloque(nom,s,dim,caras,h=.03,punta=0):
+    """pieza de mano de piedra: caja tallada, algo más fina en la punta (hacia +y)"""
+    r=np.random.default_rng(s); X,Y,Z=dim; P=rej((-X-.1,-.1,-Z-.1),(X+.1,Y+.1,Z+.1),h); u=np.clip(P[...,1]/Y,0,1); w=1-punta*u; d=smax(np.abs(P[...,0])-X*w,np.abs(P[...,2])-Z*w,.07); d=smax(d,np.abs(P[...,1]-Y/2)-Y/2,.07)
+    for _ in range(7): v=r.normal(0,1,3); v/=np.linalg.norm(v); e=(P-np.array((0,Y/2,0),"f"))@v.astype("f")-np.abs(v)@np.array((X,Y/2,Z))*r.uniform(.80,.93); d=smax(d,e,.03)
+    d=grietas(P,d,3,r,w=.018,prof=.04)+.018*ruido(P,4,s)+.009*ruido(P,10,s+1); malla(nom,P,d,h,caras,rng=r)
+def disco(nom,s):
+    r=np.random.default_rng(s); P=rej((-1.15,-.35,-1.15),(1.15,.35,1.15),.036); q=np.hypot(P[...,0],P[...,2]); a=np.arctan2(P[...,2],P[...,0]); d=smax(q-1-.05*np.sin(a*5+s)-.03*np.sin(a*11),np.abs(P[...,1])-.19-.05*np.exp(-((q-.86)/.09)**2),.05); d=d+.05*np.exp(-((q-.62)/.035)**2)+.04*np.exp(-((q-.26)/.03)**2); d=grietas(P,d,3,r,w=.02,prof=.05)+.016*ruido(P,4,s); malla(nom,P,d,.036,2600,rng=r)
+def cristal(nom,s,n,caras,h=.022):
+    """racimo de agujas de hielo: prismas de seis caras con punta tallada"""
+    r=np.random.default_rng(s); P=rej((-.62,-.06,-.62),(.62,1.12,.62),h); d=None
+    for i in range(n):
+        a=i*2.4; k=0 if i==0 else r.uniform(.10,.26); c=(math.cos(a)*k,0,math.sin(a)*k); H=1.06 if i==0 else r.uniform(.42,.82); R=.17 if i==0 else r.uniform(.08,.13); tx,tz=(r.uniform(-.05,.05),r.uniform(-.05,.05)) if i==0 else (math.cos(a)*r.uniform(.15,.42),math.sin(a)*r.uniform(.15,.42)); q=P-np.array(c,"f"); y=q[...,1]; x=q[...,0]-y*tx; z=q[...,2]-y*tz; e=None; of=r.random()*6
+        for j in range(6):
+            t=of+j/6*6.283; u=x*math.cos(t)+z*math.sin(t); f=smax(u-R*r.uniform(.86,1.04)*(1.0-.15*y/H),(u*.94+(y-H)*.34)-r.uniform(-.02,.02),.004); e=f if e is None else smax(e,f,.004)
+        e=smax(e,-y,.01); d=e if d is None else smin(d,e,.006)
+    v,f,_,_=marching_cubes(d+.004*ruido(P,9,s),0,spacing=(h,h,h)); v=v+P[0,0,0]*0+np.array((-.62,-.06,-.62))
+    me=bpy.data.meshes.new(nom); me.from_pydata(v.tolist(),[],f.tolist()); o=bpy.data.objects.new(nom,me); bpy.context.scene.collection.objects.link(o); m=o.modifiers.new("d","DECIMATE"); m.ratio=min(1,caras/len(f)); e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); V=np.array([q.co[:] for q in e.vertices],"f"); F=np.array([p.vertices[:] for p in e.polygons]); bpy.data.objects.remove(o)
+    g=np.stack(np.gradient(d,h),-1); s_=lambda G:map_coordinates(G,((V-np.array((-.62,-.06,-.62)))/h).T,order=1,mode="nearest"); N=np.stack([s_(g[...,i]) for i in range(3)],1); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-6; cur=s_(gaussian_filter(d,2.4))/(2.4*h)-s_(d)/(2.4*h); y=np.clip(V[:,1],0,1)
+    C=np.array((.035,.190,.330))+(np.array((.300,.640,.780))-np.array((.035,.190,.330)))*(y**1.1)[:,None]; C=C*(.86+.28*np.clip(np.sin(V[:,1]*21+ruido(V,5,3)*4)*1.5,-1,1)*.5+.0)[:,None]; C=C+(np.array((.86,.98,1.))-C)*(np.clip((cur-np.percentile(cur,72))/(np.percentile(cur,97)-np.percentile(cur,72)+1e-6),0,1)*.8)[:,None]; C=C*(1-np.clip(-cur*2.2,0,.5))[:,None]
+    B=lambda a:np.stack([a[:,0],-a[:,2],a[:,1]],1); me=bpy.data.meshes.new(nom); me.from_pydata(B(V).tolist(),[],F.tolist()); c=me.color_attributes.new("Col","FLOAT_COLOR","POINT"); c.data.foreach_set("color",np.c_[np.clip(C,0,1),np.ones(len(V))].astype("f").ravel()); me.color_attributes.active_color=c
+    for p in me.polygons: p.use_smooth=True
+    me.normals_split_custom_set_from_vertices(B(N).tolist()); o=bpy.data.objects.new(nom,me); bpy.context.scene.collection.objects.link(o); me.materials.append(bpy.data.materials.get("m") or bpy.data.materials.new("m")); print(nom,len(F))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 for i,s in enumerate((3,14,29)): columna(f"pilar{i}",s,3.2,.046,6200)
 for i,s in enumerate((4,21)): muro(f"muro{i}",s)
@@ -82,4 +104,8 @@ for i,s in enumerate((5,23,61)): penasco(f"bola{i}",s)
 for i,s in enumerate((77,41)): columna(f"monolito{i}",s,3.9,.052,7800,n=6,r0=.58,bajo=7)
 for i,s in enumerate((2,9,15)): lasca(f"lasca{i}",s)
 for i,s in enumerate((1,8,17)): casco(f"casco{i}",s)
+bloque("palma0",31,(.78,1.35,.34),3600,h=.036); bloque("brazo0",32,(.62,1.5,.46),3200,h=.04,punta=-.12)
+for i,d in enumerate(((.185,.62,.20),(.175,.50,.185),(.165,.44,.17))): bloque(f"dedo{i}",40+i,d,900,h=.026,punta=.10)
+disco("disco0",7)
+for i,(s,n,c) in enumerate(((5,7,1500),(16,5,1200),(27,1,420),(38,4,900))): cristal(f"hielo{i}",s,n,c)
 f=RAIZ+"/export/rocas.glb"; bpy.ops.object.select_all(action="SELECT"); bpy.ops.export_scene.gltf(filepath=f,use_selection=True,export_format="GLB",export_vertex_color="ACTIVE",export_yup=True,export_materials="EXPORT")

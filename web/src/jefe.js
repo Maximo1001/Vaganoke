@@ -87,7 +87,7 @@ export async function crearJefe(D, avance) {
     maldecir() { libreT = -1; raiz.position.y = 0; jefe.rotas.fill(false); costra.forEach((c) => (c.value = 0)); comun.uLibre.value = 0; if (partes.flores) partes.flores.morphTargetInfluences[0] = 0; anima('reposo', 0.4); },
     mueve(dt, viento) {
       dt = Math.min(dt, 0.05); t += dt; comun.uTiempo.value = t; comun.uViento.value = 0.35 + viento.length() * 0.16; for (const m of Object.values(mue)) if (m.q) m.h.quaternion.copy(m.q);
-      mezcla.update(dt); comun.uGolpe.value.w += dt; comun.uFlash.value *= Math.exp(-dt * 5);
+      mezcla.update(dt * (jefe.ritmo ?? 1)); comun.uHielo.value += ((jefe.hielo ?? 0) - comun.uHielo.value) * (1 - Math.exp(-dt * 5)); comun.uGolpe.value.w += dt; comun.uFlash.value *= Math.exp(-dt * 5);
       for (const m of Object.values(mue)) { m.v.addScaledVector(m.a, -130 * dt).multiplyScalar(Math.exp(-dt * 11)); m.a.addScaledVector(m.v, dt); m.a.clampLength(0, 0.42); (m.q ??= new THREE.Quaternion()).copy(m.h.quaternion); m.h.quaternion.multiply(giro.setFromEuler(eul.set(m.a.x, m.a.y, m.a.z))); }
       if (libreT >= 0) { libreT += dt; [0.4, 0.8, 1.2].forEach((s, k) => { if (libreT > s) jefe.rotas[k] = true; }); comun.uLibre.value = THREE.MathUtils.smoothstep(libreT, 1.5, 4.6); if (partes.flores) partes.flores.morphTargetInfluences[0] = THREE.MathUtils.smootherstep(libreT, 3.4, 6.2); }
       for (let k = 0; k < 3; k++) if (jefe.rotas[k] && costra[k].value < 1) { costra[k].value = Math.min(1, costra[k].value + dt * 0.55); for (let i = 0; i < 7; i++) cenizas.suelta(puntoCostra(k), 1.2); }

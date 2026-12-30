@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vaganoke</title><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%239c1c14'/><path d='M7 18c6-7 13-7 19-3' stroke='%23efe6d0' stroke-width='3' fill='none' stroke-linecap='round'/></svg>">
-<meta name="description" content="Vaganoke: un guerrero errante que domina el aire y la tierra contra bestias malditas. Juego de acción para navegador.">
+<meta name="description" content="Vaganoke: un guerrero errante que domina el aire, la tierra y el agua contra bestias malditas. Juego de acción para navegador.">
 <link rel="stylesheet" href="/src/estilos.css"></head><body class="carga">
 <div id="hud" aria-hidden="true">
-  <div class="jefe"><h2>El buey del santuario</h2><div class="barra vjefe"><i class="fondo"></i><i class="pierde"></i><i class="vida"></i><b style="left:33%"></b><b style="left:66%"></b></div><div class="barra post"><i class="vida"></i></div></div>
-  <div class="heroe"><canvas id="enso" width="220" height="220"></canvas><div><div class="barra vheroe"><i class="fondo"></i><i class="pierde"></i><i class="vida"></i></div><div class="barra aliento"><i class="fondo"></i><i class="vida"></i></div></div></div>
-  <div class="tecnicas"></div><div class="cadena"><ol></ol><p></p></div><p class="aviso"></p><p class="objetivo"></p><p class="pista"></p><div class="titulo"><h2>El buey del santuario</h2><p>Bestia guardiana, presa de una maldición</p></div>
+  <div class="jefe"><div class="lado izq"><i class="resto"></i><i class="pierde"></i><i class="vida"></i><u></u><b></b><b></b></div><div class="lado"><i class="resto"></i><i class="pierde"></i><i class="vida"></i><u></u><b></b><b></b></div><div class="medalla"><i class="post"></i><i class="retrato"></i></div><h2>El buey del santuario</h2></div>
+  <div class="heroe"><div class="filo"><i class="fondo"></i><i class="pierde"></i><i class="vida"></i></div><div class="aliento"><i class="fondo"></i><i class="vida"></i></div><i class="puno"></i><div class="medalla"><i class="retrato"></i><span class="sello">風</span></div></div>
+  <canvas id="abanico"></canvas><div class="cadena"><ol></ol><p></p></div><p class="aviso"></p><p class="objetivo"></p><p class="pista"></p><div class="titulo"><h2>El buey del santuario</h2><p>Bestia guardiana, presa de una maldición</p></div>
 </div>
 <main id="menus"></main><div id="carga"><span class="kanji">風</span><div class="trazo"><i></i></div><p>Despertando el prado</p></div>
 <script>for(const q of ["error","unhandledrejection"])addEventListener(q,e=>{if(!document.body.classList.contains("carga"))return;const m=String(e.reason?.message??e.message??"");document.querySelector("#carga p").textContent=/webgl/i.test(m)?"Este navegador no puede mostrar gráficos 3D. Activa la aceleración por hardware o prueba con Chrome o Edge.":"No se ha podido abrir el juego. Recarga la página."+(m?" ("+m.slice(0,140)+")":"")})</script>
