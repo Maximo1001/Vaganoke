@@ -31,5 +31,18 @@ for s in (1,-1):
 for z,y,l in ((.6,.92,1.0),(-.2,.95,1.25),(-1.0,.88,1.3)): tubo([(0,y-.15,z),(0,y+l*.45,z-l*.5),(0,y+l*.6,z-l*1.2)],[.22,.17,.01],4,pl=.3) if 0 else tubo([(0,y-.15,z),(.0,y+l*.45,z-l*.5),(.0,y+l*.6,z-l*1.2)],[.10,.09,.01],4,pl=2.0)
 for x in (-.2,0,.2): tubo([(x,-1.5,2.4),(x*1.6,-1.95,2.2),(x*2,-2.35,1.6)],[.11,.09,.008],4,pl=.6,s=9)
 tubo([(0,-.72,.7),(0,-1.05,1.7),(0,-1.02,2.5),(.05,-.86,3.0)],[.16,.15,.10,.02],6,pl=.5)
-V=np.concatenate(V_).astype("f4"); N=np.concatenate(N_); Z=np.concatenate(Z_); F=np.concatenate(F_).astype("u2"); assert len(V)<65536
-b=struct.pack("<II",len(V),len(F)*3)+V.tobytes()+np.c_[np.round(N*127),np.zeros(len(N))].astype("i1").tobytes()+np.c_[Z[:,0]*30,Z[:,1]*255].astype("u1").tobytes()+F.tobytes(); open("/home/claude/vaganoke/web/public/modelos/dragon.bin","wb").write(b); print(len(V),len(F),len(b)//1024,"KB")
+def guarda(n):
+    global tot
+    V=np.concatenate(V_).astype("f4"); N=np.concatenate(N_); Z=np.concatenate(Z_); F=np.concatenate(F_).astype("u2"); assert len(V)<65536
+    b=struct.pack("<II",len(V),len(F)*3)+V.tobytes()+np.c_[np.round(N*127),np.zeros(len(N))].astype("i1").tobytes()+np.c_[Z[:,0]*30,Z[:,1]*255].astype("u1").tobytes()+F.tobytes(); open("/home/claude/vaganoke/web/public/modelos/%s.bin"%n,"wb").write(b); print(n,len(V),len(F),len(b)//1024,"KB"); V_.clear();N_.clear();Z_.clear();F_.clear(); tot=0
+guarda("dragon")
+# garra: nace en el costado (+X), cuelga y se abre hacia delante
+def pata(P): d=capsula(P,(.0,.0,.0),(.72,-.42,-.55),.40,.25); d=une(d,capsula(P,(.72,-.42,-.55),(.92,-1.15,.10),.24,.15),.12); return une(d,elip(P,(.94,-1.24,.24),(.24,.15,.27)),.12)
+V,F,N=iso(pata,A(-.6,-1.6,-1.1),A(1.5,.6,.8),.075); pon(V,F,N,0,np.clip(-V[:,1]/1.4,0,1))
+for a,x in ((-.55,.78),(-.05,.94),(.45,1.10),(2.9,.94)):
+    d=A(np.sin(a),0,np.cos(a)); p=A(x,-1.24,.30 if a<2 else .05); q=[p,p+d*.30+A(0,.05,0),p+d*.52+A(0,-.10,0),p+d*.60+A(0,-.40,0)]; tubo(q,[.13,.11,.085,.006],1,n=6,s=9)
+tubo([(.72,-.40,-.62),(.80,-.10,-1.15),(1.0,.25,-1.75)],[.16,.13,.01],4,pl=.4,s=9); tubo([(.80,-.62,-.45),(.95,-.55,-.95),(1.2,-.35,-1.4)],[.11,.09,.01],4,pl=.4,s=9)
+guarda("garra")
+# púa del lomo: una llama plana, curvada hacia atrás
+tubo([(0,-.15,.12),(0,.42,-.02),(0,.86,-.38),(0,1.05,-.95)],[.30,.27,.15,.006],4,n=6,s=12,pl=.22) if 0 else tubo([(0,-.15,.12),(0,.42,-.02),(0,.86,-.38),(0,1.05,-.95)],[.075,.07,.045,.005],4,n=8,s=12,pl=4.2)
+guarda("pua")
