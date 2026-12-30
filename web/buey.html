@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vaganoke: el buey del santuario</title>
+<meta name="claude:search" content="Visor 3D del primer jefe del videojuego Vaganoke: un buey gigante con un santuario en el lomo, maldito por tres estacas, en estilo anime pintado con línea de tinta. Se prueban sus ataques, se rompen las estacas y se le libera de la maldición. Three.js, WebGL, criatura, espíritu.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#97a69b;color:#1c1517;font:600 15px/1.3 Georgia,serif}canvas{display:block}
+#carga{position:fixed;inset:0;display:grid;place-items:center;font-size:18px}
+#panel{position:fixed;inset:auto 0 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:14px}
+#panel button{font:inherit;color:#f3ead6;background:#241b1ee0;border:0;border-radius:3px;min-height:44px;padding:0 14px;cursor:pointer}
+#panel button:hover,#panel button:focus-visible{background:#4a3436;outline:none}#panel button[data-x=liberar]{background:#8c2a22}#panel button:disabled{opacity:.4;cursor:default}
+</style></head><body><div id="carga">Despertando al buey…</div><div id="panel" hidden></div>
+<script type="module" src="/src/visor.js"></script></body></html>

@@ -1,0 +1,85 @@
+// El buey del santuario: animaciones, estacas que se rompen y liberación.
+import * as THREE from 'three';
+import { modelo } from './carga.js';
+import { estado, vestirMalla } from './tinta.js';
+
+const BUCLES = new Set(['reposo', 'andar', 'embestida', 'aturdido', 'tumbado']);
+const SOMBRA = [0.57, 0.55, 0.66];
+
+// Cosa que cuelga de un hueso: un péndulo con una sola masa, siempre buscando el suelo
+class Colgante {
+  constructor(hueso, largo, libertad = 1) {
+    Object.assign(this, { hueso, largo, libertad }); this.base = hueso.quaternion.clone(); this.punta = null; this.vel = new THREE.Vector3();
+    this.eje = new THREE.Vector3(0, 1, 0); // los huesos de Blender apuntan por su eje Y
+  }
+  mueve(dt, viento) {
+    const h = this.hueso; h.quaternion.copy(this.base); h.updateWorldMatrix(true, false);
+    const a = Colgante.a.setFromMatrixPosition(h.matrixWorld), q = Colgante.q.setFromRotationMatrix(Colgante.m.extractRotation(h.matrixWorld)), rig = Colgante.b.copy(this.eje).applyQuaternion(q);
+    this.punta ??= a.clone().addScaledVector(rig, this.largo);
+    this.vel.y -= 9.8 * dt; this.vel.addScaledVector(viento, dt); this.vel.multiplyScalar(Math.exp(-1.6 * dt));
+    const antes = Colgante.c.copy(this.punta); this.punta.addScaledVector(this.vel, dt);
+    const d = Colgante.d.copy(this.punta).sub(a).normalize(); if (this.libertad < 1) d.lerp(rig, 1 - this.libertad).normalize();
+    this.punta.copy(a).addScaledVector(d, this.largo); this.vel.copy(this.punta).sub(antes).divideScalar(Math.max(dt, 1e-3)).clampLength(0, 14);
+    const giro = Colgante.g.setFromUnitVectors(rig, d), padre = Colgante.p.setFromRotationMatrix(Colgante.m.extractRotation(h.parent.matrixWorld));
+    h.quaternion.copy(padre.invert().multiply(giro).multiply(q));
+  }
+}
+for (const k of ['a', 'b', 'c', 'd']) Colgante[k] = new THREE.Vector3(); for (const k of ['q', 'g', 'p']) Colgante[k] = new THREE.Quaternion(); Colgante.m = new THREE.Matrix4();
+
+// Cenizas que se lleva el viento
+class Cenizas {
+  constructor(n = 1400) {
+    this.n = n; this.i = 0; this.pos = new Float32Array(n * 3).fill(-99); this.vel = new Float32Array(n * 3); this.vida = new Float32Array(n * 2);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('vida', new THREE.BufferAttribute(this.vida, 2));
+    this.puntos = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uAlto: { value: 900 } },
+      vertexShader: 'attribute vec2 vida; varying vec2 v; uniform float uAlto; void main(){ v=vida; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=uAlto*(.040+.075*vida.y)*smoothstep(0.,.25,vida.x)/-p.z; }',
+      fragmentShader: 'varying vec2 v; void main(){ vec2 q=gl_PointCoord-.5; float a=v.y*6.28+v.x*5.; q=mat2(cos(a),-sin(a),sin(a),cos(a))*q; if(v.x<=0.||abs(q.x)*1.7+abs(q.y)>.42) discard; vec3 c=mix(vec3(.07,.05,.06),vec3(1.,.42,.10),smoothstep(.70,1.,v.x)*step(.45,v.y)); gl_FragColor=vec4(c,smoothstep(0.,.3,v.x)); }' }));
+    this.puntos.frustumCulled = false;
+  }
+  suelta(p, fuerza = 1) {
+    const i = this.i = (this.i + 1) % this.n, r = () => Math.random() - 0.5; this.pos.set([p.x, p.y, p.z], i * 3); this.vel.set([r() * 1.6 * fuerza, (0.5 + Math.random() * 1.6) * fuerza, r() * 1.6 * fuerza], i * 3); this.vida.set([1, Math.random()], i * 2);
+  }
+  mueve(dt, t, v) {
+    for (let i = 0; i < this.n; i++) { if (this.vida[i * 2] <= 0) continue; const k = i * 3; this.vida[i * 2] -= dt * (0.22 + 0.2 * this.vida[i * 2 + 1]);
+      this.vel[k] += (v.x * 0.9 + Math.sin(t * 2 + i) * 1.1 - this.vel[k]) * dt; this.vel[k + 1] += (0.55 + Math.cos(t * 1.7 + i * 2) * 0.7 - this.vel[k + 1]) * dt; this.vel[k + 2] += (v.z * 0.9 + Math.cos(t * 1.3 + i) * 1.1 - this.vel[k + 2]) * dt;
+      for (let j = 0; j < 3; j++) this.pos[k + j] += this.vel[k + j] * dt; }
+    this.puntos.geometry.attributes.position.needsUpdate = this.puntos.geometry.attributes.vida.needsUpdate = true;
+  }
+}
+
+export async function crearJefe(avance) {
+  const gltf = await modelo('jefe_buey', avance), raiz = gltf.scene, comun = estado(), costra = [0, 1, 2].map(() => ({ value: 0 })), partes = {}, huesos = {}, mallas = [];
+  raiz.traverse((o) => { if (o.isSkinnedMesh) mallas.push(o); if (o.isBone) huesos[o.name] = o; });
+  for (const o of mallas) {
+    const n = (o.name.match(/^X_([a-z]+\d?)/) ?? o.parent.name.match(/^X_([a-z]+\d?)/))[1], op = { libre: true, sombra: SOMBRA, trazo: 0.4, linea: 0.006 }; partes[n] = o;
+    if (n === 'pelo') Object.assign(op, { pelo: true, linea: 0.0038 }); if (n === 'pelofino') Object.assign(op, { pelo: true, linea: 0, sombraPropia: false });
+    if (n === 'verde') Object.assign(op, { linea: 0.0035, sombra: [0.50, 0.58, 0.62] }); if (n === 'flores') op.linea = 0;
+    if (n.startsWith('maldicion')) op.disuelve = costra[+n.at(-1)];
+    vestirMalla(o, comun, op);
+  }
+  const mezcla = new THREE.AnimationMixer(raiz), clips = Object.fromEntries(gltf.animations.map((c) => [c.name, mezcla.clipAction(c)])); let actual = null;
+  function anima(n, paso = 0.22) {
+    const a = clips[n]; if (a === actual && BUCLES.has(n)) return a; a.reset(); a.setLoop(BUCLES.has(n) ? THREE.LoopRepeat : THREE.LoopOnce); a.clampWhenFinished = true; a.play(); if (actual && actual !== a) actual.crossFadeTo(a, paso); actual = a; return a;
+  }
+  mezcla.addEventListener('finished', (e) => { const n = e.action.getClip().name; anima(n === 'liberado' ? 'tumbado' : n === 'aviso_embestida' ? 'embestida' : 'reposo', 0.3); });
+  const cuelga = [['cuelgaL', 0.8], ['cuelgaP', 0.7], ['cuelgaR', 0.8], ['cuelgaQ', 0.6], ['argolla', 0.3], ['soga', 0.65], ['flancoL', 1, 0.45], ['flancoR', 1, 0.45]].map(([n, l, f]) => new Colgante(huesos[n], l, f));
+  const molinos = [0, 1, 2].map((i) => ({ h: huesos[`molino${i}`], base: huesos[`molino${i}`].quaternion.clone(), a: i, v: 1 + i * 0.3 })), cenizas = new Cenizas(), giro = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3();
+  let libreT = -1, t = 0;
+  // Un punto al azar de la costra, tal como está colocada ahora mismo
+  const puntoCostra = (k) => { const o = partes[`maldicion${k}`]; return o.localToWorld(o.getVertexPosition(Math.floor(Math.random() * o.geometry.attributes.position.count), p)); };
+  const jefe = {
+    raiz, cenizas, huesos, clips, anima, mezcla, get libre() { return libreT >= 0; }, get clip() { return actual?.getClip().name; }, rotas: [false, false, false],
+    romper(k) { if (jefe.rotas[k]) return; jefe.rotas[k] = true; if (k < 2 && !jefe.libre) anima('golpe', 0.08); },
+    liberar() { if (jefe.libre) return; libreT = 0; anima('liberado', 0.35); },
+    maldecir() { libreT = -1; jefe.rotas.fill(false); costra.forEach((c) => (c.value = 0)); comun.uLibre.value = 0; if (partes.flores) partes.flores.morphTargetInfluences[0] = 0; anima('reposo', 0.4); },
+    mueve(dt, viento) {
+      dt = Math.min(dt, 0.05); t += dt; comun.uTiempo.value = t; comun.uViento.value = 0.35 + viento.length() * 0.16; mezcla.update(dt);
+      if (libreT >= 0) { libreT += dt; [0.4, 0.8, 1.2].forEach((s, k) => { if (libreT > s) jefe.rotas[k] = true; }); comun.uLibre.value = THREE.MathUtils.smoothstep(libreT, 1.5, 4.6); partes.flores.morphTargetInfluences[0] = THREE.MathUtils.smootherstep(libreT, 3.4, 6.2); }
+      for (let k = 0; k < 3; k++) if (jefe.rotas[k] && costra[k].value < 1) { costra[k].value = Math.min(1, costra[k].value + dt * 0.55); for (let i = 0; i < 7; i++) cenizas.suelta(puntoCostra(k), 1.2); }
+      raiz.updateWorldMatrix(true, true); for (const c of cuelga) c.mueve(dt, viento);
+      for (const m of molinos) { m.v += (1.2 + viento.length() * 2.6 - m.v) * dt * 0.8; m.a += m.v * dt; m.h.quaternion.copy(m.base).multiply(giro.setFromAxisAngle(Y, m.a)); }
+      cenizas.mueve(dt, t, viento);
+    },
+  };
+  partes.flores.morphTargetInfluences[0] = 0; anima('reposo', 0); return jefe;
+}
