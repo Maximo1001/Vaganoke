@@ -10,7 +10,7 @@ for i in bpy.data.images: # las texturas viajan con el repositorio
     t=R+"/blender/texturas/"+os.path.basename(i.filepath.replace("\\","/")) if i.filepath else ""
     if t and os.path.exists(t): i.filepath=t; i.reload()
 if q=="prota":
-    import prota_anim as m; print(m.hornea(), m.exporta())
+    import prota_anim as m, prota_tierra as pt; m.CLIPS+=pt.CLIPS_T; print(m.hornea(), m.exporta())
 else:
     import carga; m=carga.carga("boss_a","boss_b","boss_c","boss_d","boss_e"); print(m.animar()); print(m.suelo()); print(m.exportar())
 if "guarda" in sys.argv:

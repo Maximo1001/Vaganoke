@@ -1,13 +1,24 @@
-// El buey del santuario: animaciones, estacas que se rompen y liberación.
+// Las bestias malditas: animaciones, maldiciones que se rompen y liberación. Cada una se describe con una ficha.
 import * as THREE from 'three';
 import { modelo } from './carga.js';
 import { estado, vestirMalla } from './tinta.js';
 
-const BUCLES = new Set(['reposo', 'andar', 'trote', 'embestida', 'aturdido', 'tumbado', 'dormido', 'rendido']), SIGUE = { liberado: 'tumbado', aviso_embestida: 'embestida', derribado: 'rendido' };
+export const BUEY = {
+  modelo: 'jefe_buey', bucles: ['reposo', 'andar', 'trote', 'embestida', 'aturdido', 'tumbado', 'dormido', 'rendido'], sigue: { liberado: 'tumbado', aviso_embestida: 'embestida', derribado: 'rendido' }, liberado: 'liberado', molinos: 3, frente: 1,
+  cuelga: [['cuelgaL', 0.8], ['cuelgaP', 0.7], ['cuelgaR', 0.8], ['cuelgaQ', 0.6], ['argolla', 0.3], ['soga', 0.65], ['flancoL', 1, 0.45], ['flancoR', 1, 0.45]],
+  mueven: [['cuello', 1.3, 0.5], ['cabeza', 1.7, 0.7], ['pecho', 0.6, 0.6], ['lomo', 0.45, 0.45], ['pelvis', 0.3, 1.0], ['santuario', 1.5, 1.5]],
+  parte: { pelo: { pelo: true, linea: 0.0038 }, pelofino: { pelo: true, linea: 0, sombraPropia: false }, verde: { linea: 0.0035, sombra: [0.50, 0.58, 0.62] }, flores: { linea: 0 } },
+};
+export const GRULLA = {
+  modelo: 'jefe_grulla', bucles: ['reposo', 'guardia', 'andar', 'correr', 'dormida', 'vuelo', 'planeo', 'picado', 'clavada', 'aturdida', 'rendida'], sigue: { derribada: 'rendida', despegue: 'vuelo', alzarse: 'guardia', despertar: 'guardia', picotazo: 'guardia', doble: 'guardia', aletazo: 'guardia', giro: 'guardia', plumas: 'guardia', aterriza: 'guardia', impacto: 'guardia', grito: 'guardia', golpe: 'guardia' }, liberado: 'liberada', molinos: 0, frente: 0.4,
+  cuelga: [['cascabelC', 0.35], ['cascabelL', 0.35], ['cascabelR', 0.35], ['cintaL', 0.6]],
+  mueven: [['cuello1', 0.7, 0.4], ['cuello3', 1.0, 0.5], ['cabeza', 1.3, 0.8], ['pecho', 0.5, 0.5], ['cuerpo', 0.35, 0.5]],
+  parte: { plumas: { pelo: true, linea: 0.0042 } },
+};
 const SOMBRA = [0.57, 0.55, 0.66];
 
 // Cosa que cuelga de un hueso: un péndulo con una sola masa, siempre buscando el suelo
-class Colgante {
+export class Colgante {
   constructor(hueso, largo, libertad = 1) {
     Object.assign(this, { hueso, largo, libertad }); this.base = hueso.quaternion.clone(); this.punta = null; this.vel = new THREE.Vector3();
     this.eje = new THREE.Vector3(0, 1, 0); // los huesos de Blender apuntan por su eje Y
@@ -27,7 +38,7 @@ class Colgante {
 for (const k of ['a', 'b', 'c', 'd']) Colgante[k] = new THREE.Vector3(); for (const k of ['q', 'g', 'p']) Colgante[k] = new THREE.Quaternion(); Colgante.m = new THREE.Matrix4();
 
 // Cenizas que se lleva el viento
-class Cenizas {
+export class Cenizas {
   constructor(n = 1400) {
     this.n = n; this.i = 0; this.pos = new Float32Array(n * 3).fill(-99); this.vel = new Float32Array(n * 3); this.vida = new Float32Array(n * 2);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('vida', new THREE.BufferAttribute(this.vida, 2));
@@ -47,13 +58,12 @@ class Cenizas {
   }
 }
 
-export async function crearJefe(avance) {
-  const gltf = await modelo('jefe_buey', avance), raiz = gltf.scene, comun = estado(), costra = [0, 1, 2].map(() => ({ value: 0 })), partes = {}, huesos = {}, mallas = [];
+export async function crearJefe(D, avance) {
+  const BUCLES = new Set(D.bucles), SIGUE = D.sigue, gltf = await modelo(D.modelo, avance), raiz = gltf.scene, comun = estado(), costra = [0, 1, 2].map(() => ({ value: 0 })), partes = {}, huesos = {}, mallas = [];
   raiz.traverse((o) => { if (o.isSkinnedMesh) mallas.push(o); if (o.isBone) huesos[o.name] = o; });
   for (const o of mallas) {
     const n = (o.name.match(/^X_([a-z]+\d?)/) ?? o.parent.name.match(/^X_([a-z]+\d?)/))[1], op = { libre: true, sombra: SOMBRA, trazo: 0.4, linea: 0.006 }; partes[n] = o;
-    if (n === 'pelo') Object.assign(op, { pelo: true, linea: 0.0038 }); if (n === 'pelofino') Object.assign(op, { pelo: true, linea: 0, sombraPropia: false });
-    if (n === 'verde') Object.assign(op, { linea: 0.0035, sombra: [0.50, 0.58, 0.62] }); if (n === 'flores') op.linea = 0;
+    Object.assign(op, D.parte[n]);
     if (n.startsWith('maldicion')) op.disuelve = costra[+n.at(-1)];
     vestirMalla(o, comun, op);
   }
@@ -62,29 +72,29 @@ export async function crearJefe(avance) {
     const a = clips[n]; if (a === actual && BUCLES.has(n)) { a.timeScale = vel; return a; } a.reset(); a.timeScale = vel; a.setLoop(BUCLES.has(n) ? THREE.LoopRepeat : THREE.LoopOnce); a.clampWhenFinished = true; a.play(); if (actual && actual !== a) actual.crossFadeTo(a, paso); actual = a; return a;
   }
   mezcla.addEventListener('finished', (e) => { const n = e.action.getClip().name; if (jefe.alAcabar?.(n)) return; anima(SIGUE[n] ?? 'reposo', 0.3); });
-  const cuelga = [['cuelgaL', 0.8], ['cuelgaP', 0.7], ['cuelgaR', 0.8], ['cuelgaQ', 0.6], ['argolla', 0.3], ['soga', 0.65], ['flancoL', 1, 0.45], ['flancoR', 1, 0.45]].map(([n, l, f]) => new Colgante(huesos[n], l, f));
-  const molinos = [0, 1, 2].map((i) => ({ h: huesos[`molino${i}`], base: huesos[`molino${i}`].quaternion.clone(), a: i, v: 1 + i * 0.3 })), cenizas = new Cenizas(), giro = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3();
-  let libreT = -1, t = 0; const tmpS = new THREE.Vector3(), tmpP = new THREE.Vector3(), eul = new THREE.Euler(), mue = Object.fromEntries(['cuello', 'cabeza', 'pecho', 'lomo', 'pelvis', 'santuario'].map((n) => [n, { h: huesos[n], a: new THREE.Vector3(), v: new THREE.Vector3() }]));
+  const cuelga = D.cuelga.map(([n, l, f]) => new Colgante(huesos[n], l, f));
+  const molinos = [0, 1, 2].slice(0, D.molinos).map((i) => ({ h: huesos[`molino${i}`], base: huesos[`molino${i}`].quaternion.clone(), a: i, v: 1 + i * 0.3 })), cenizas = new Cenizas(), giro = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3();
+  let libreT = -1, t = 0; const tmpS = new THREE.Vector3(), tmpP = new THREE.Vector3(), eul = new THREE.Euler(), mue = Object.fromEntries(D.mueven.map(([n]) => [n, { h: huesos[n], a: new THREE.Vector3(), v: new THREE.Vector3() }]));
   // Un punto al azar de la costra, tal como está colocada ahora mismo
   const puntoCostra = (k) => { const o = partes[`maldicion${k}`]; return o.localToWorld(o.getVertexPosition(Math.floor(Math.random() * o.geometry.attributes.position.count), p)); };
   const jefe = {
-    raiz, cenizas, huesos, clips, anima, mezcla, get libre() { return libreT >= 0; }, get clip() { return actual?.getClip().name; }, rotas: [false, false, false],
+    raiz, cenizas, huesos, clips, partes, ficha: D, anima, mezcla, get libre() { return libreT >= 0; }, get clip() { return actual?.getClip().name; }, rotas: [false, false, false],
     romper(k) { if (jefe.rotas[k]) return; jefe.rotas[k] = true;  },
-    liberar() { if (jefe.libre) return; libreT = 0; anima('liberado', 0.35); },
+    liberar() { if (jefe.libre) return; libreT = 0; anima(D.liberado, 0.35); },
     // encaja un golpe: onda en el pelo, sacudida del cuerpo hacia el lado contrario y ascuas que saltan
-    sacude(p, dir, f) { comun.uGolpe.value.set(p.x, p.y, p.z, 0); comun.uFuerza.value = Math.min(1.5, 0.55 + f * 0.35); const l = tmpS.copy(dir).applyQuaternion(giro.copy(raiz.quaternion).invert()), k = Math.min(3.2, 0.7 + f * 0.75), z = tmpP.copy(p).sub(raiz.position).applyQuaternion(giro).z; for (const [m, w] of [[mue.cuello, z > 1 ? 1.3 : 0.5], [mue.cabeza, z > 1 ? 1.7 : 0.7], [mue.pecho, 0.6], [mue.lomo, 0.45], [mue.pelvis, z < 0 ? 1.0 : 0.3], [mue.santuario, 1.5]]) { m.v.z += -l.x * 2.6 * k * w; m.v.x += l.z * 1.8 * k * w; m.v.y += l.x * (z > 0 ? 1.7 : -1.7) * k * w; } for (let i = 0; i < 6 + f * 9; i++) cenizas.suelta(tmpP.set(p.x + (Math.random() - 0.5) * 0.5, p.y + (Math.random() - 0.5) * 0.5, p.z + (Math.random() - 0.5) * 0.5), 1.4 + f * 0.9); },
+    sacude(p, dir, f) { comun.uGolpe.value.set(p.x, p.y, p.z, 0); comun.uFuerza.value = Math.min(1.5, 0.55 + f * 0.35); const l = tmpS.copy(dir).applyQuaternion(giro.copy(raiz.quaternion).invert()), k = Math.min(3.2, 0.7 + f * 0.75), z = tmpP.copy(p).sub(raiz.position).applyQuaternion(giro).z; for (const [m, w] of D.mueven.map(([n, a, b]) => [mue[n], z > D.frente ? a : b])) { m.v.z += -l.x * 2.6 * k * w; m.v.x += l.z * 1.8 * k * w; m.v.y += l.x * (z > 0 ? 1.7 : -1.7) * k * w; } for (let i = 0; i < 6 + f * 9; i++) cenizas.suelta(tmpP.set(p.x + (Math.random() - 0.5) * 0.5, p.y + (Math.random() - 0.5) * 0.5, p.z + (Math.random() - 0.5) * 0.5), 1.4 + f * 0.9); },
     vela(x) { comun.uVela.value = x; }, destello(x) { comun.uFlash.value = x; }, comun,
-    maldecir() { libreT = -1; jefe.rotas.fill(false); costra.forEach((c) => (c.value = 0)); comun.uLibre.value = 0; if (partes.flores) partes.flores.morphTargetInfluences[0] = 0; anima('reposo', 0.4); },
+    maldecir() { libreT = -1; raiz.position.y = 0; jefe.rotas.fill(false); costra.forEach((c) => (c.value = 0)); comun.uLibre.value = 0; if (partes.flores) partes.flores.morphTargetInfluences[0] = 0; anima('reposo', 0.4); },
     mueve(dt, viento) {
       dt = Math.min(dt, 0.05); t += dt; comun.uTiempo.value = t; comun.uViento.value = 0.35 + viento.length() * 0.16; for (const m of Object.values(mue)) if (m.q) m.h.quaternion.copy(m.q);
       mezcla.update(dt); comun.uGolpe.value.w += dt; comun.uFlash.value *= Math.exp(-dt * 5);
       for (const m of Object.values(mue)) { m.v.addScaledVector(m.a, -130 * dt).multiplyScalar(Math.exp(-dt * 11)); m.a.addScaledVector(m.v, dt); m.a.clampLength(0, 0.42); (m.q ??= new THREE.Quaternion()).copy(m.h.quaternion); m.h.quaternion.multiply(giro.setFromEuler(eul.set(m.a.x, m.a.y, m.a.z))); }
-      if (libreT >= 0) { libreT += dt; [0.4, 0.8, 1.2].forEach((s, k) => { if (libreT > s) jefe.rotas[k] = true; }); comun.uLibre.value = THREE.MathUtils.smoothstep(libreT, 1.5, 4.6); partes.flores.morphTargetInfluences[0] = THREE.MathUtils.smootherstep(libreT, 3.4, 6.2); }
+      if (libreT >= 0) { libreT += dt; [0.4, 0.8, 1.2].forEach((s, k) => { if (libreT > s) jefe.rotas[k] = true; }); comun.uLibre.value = THREE.MathUtils.smoothstep(libreT, 1.5, 4.6); if (partes.flores) partes.flores.morphTargetInfluences[0] = THREE.MathUtils.smootherstep(libreT, 3.4, 6.2); }
       for (let k = 0; k < 3; k++) if (jefe.rotas[k] && costra[k].value < 1) { costra[k].value = Math.min(1, costra[k].value + dt * 0.55); for (let i = 0; i < 7; i++) cenizas.suelta(puntoCostra(k), 1.2); }
       raiz.updateWorldMatrix(true, true); for (const c of cuelga) c.mueve(dt, viento);
       for (const m of molinos) { m.v += (1.2 + viento.length() * 2.6 - m.v) * dt * 0.8; m.a += m.v * dt; m.h.quaternion.copy(m.base).multiply(giro.setFromAxisAngle(Y, m.a)); }
       cenizas.mueve(dt, t, viento);
     },
   };
-  partes.flores.morphTargetInfluences[0] = 0; anima('reposo', 0); return jefe;
+  if (partes.flores) partes.flores.morphTargetInfluences[0] = 0; anima('reposo', 0); return jefe;
 }
